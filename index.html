@@ -65,6 +65,7 @@
   body.ny .script b { color: #d50000; }
   body.ny .hint { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); font-size: 15px; }
   body.ny #grBox .hint::before { content: '🎙 '; }
+  body.ny .ny-warn { background: rgba(10,25,60,.7); border: 1px solid rgba(255,215,120,.5); border-radius: 12px; padding: 10px 12px; font-size: 15px; } body.ny .ny-warn b { color: #ffd76a; }
   body.ny #btnRec { background: radial-gradient(circle at 40% 30%, #ff5a4a, #e00000 55%, #a30000) !important; border: 6px solid #ffe1c8; box-shadow: 0 0 0 3px #e8a64a, 0 0 32px rgba(255,190,90,.8); }
   body.ny #timer, body.ny .timer { color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
   body.ny #net { display: none; }
@@ -96,9 +97,9 @@
   <label for="name" id="nameLbl">Атыңыз (кабарчы)</label>
   <input type="text" id="name" maxlength="40" placeholder="Мисалы: Айбек, Ош">
   <div id="grBox" class="hidden">
-    <label>Ушул текстти окуп бериңиз:</label>
+    <label>Ушул текстти окуп бериңиз же өзүңүз каалагандай куттуктоо айтып жибериңиз:</label>
     <div class="script" id="script"></div>
-    <div class="hint" style="text-align:left">Каалсаңыз, өз сөзүңүздү да кошсоңуз болот. Тынч жерде, телефонду оозуңуздан 15–20 см аралыкта кармап жазыңыз.</div>
+    <div class="hint ny-warn" style="text-align:left"><b>Эскертүү:</b> телефонду үстөлдүн үстүнө коюп, 15–20 см алысыраак туруп, анан шаңдуу маанайда сүйлөңүз!</div>
   </div>
   <div class="thanks hidden" id="thanks">🎉 Рахмат! Куттуктооңуз радиого жетти.</div>
   <div id="lsBox" class="hidden">
@@ -179,8 +180,8 @@
       requestAnimationFrame(snow); };
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) snow();
     document.title = 'Куттуктоо' + (radio ? ' — ' + radio : '');
-    $('nameLbl').textContent = 'Атыңыз (ырчы, артист)';
-    $('name').placeholder = 'Мисалы: Баланчаев Түкүнчө';
+    $('nameLbl').classList.add('hidden');
+    $('name').placeholder = 'Атыңыз (ырчы, артист)';
     $('sub').classList.add('hidden');
     $('grBox').classList.remove('hidden');
     $('btnLive').classList.add('hidden');
