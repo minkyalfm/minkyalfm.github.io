@@ -46,7 +46,15 @@
   .trim .row { display: flex; justify-content: space-between; font-size: 13px; color: #b8bec9; }
   audio { width: 100%; margin-top: 8px; }
   .hidden { display: none; }
-  .logo { display:block; width:150px; height:150px; object-fit:contain; margin:0 auto 4px; border-radius:16px; background:#fff; }
+  body.ny { background: #0b1a2e url(ny-m.jpg) center top / cover fixed; }
+  body.ny .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  body.ny .wrap { position: relative; z-index: 1; }
+  body.ny input, body.ny .item, body.ny .review { background: rgba(10,24,40,.78) !important; }
+  body.ny .hint { color: #cfe3f0; }
+  .ny-20 { text-align: center; margin: 2px 0 10px; line-height: 1; }
+  .ny-20 b { display: block; font-size: 64px; color: #ffcc50; text-shadow: 3px 3px 0 #7a1e14; }
+  .ny-20 span { font-size: 18px; font-weight: 800; letter-spacing: 3px; color: #ffe6aa; }
+  .logo { display:block; width:200px; height:auto; object-fit:contain; margin:6px auto 8px; border-radius:18px; background:#fff; padding:6px 10px; box-shadow: 0 0 30px rgba(255,255,255,.35); }
   .script { background: #fff8e1; color: #222; border-radius: 12px; padding: 14px 16px; font-size: 21px; line-height: 1.45; font-weight: 600; margin: 6px 0 8px; }
   .script b { color: #c62828; }
   .thanks { background: #1b5e20; color: #fff; border-radius: 12px; padding: 14px; font-size: 18px; text-align: center; margin: 10px 0; }
@@ -141,7 +149,18 @@
   };
   if (greet) {
     document.querySelector('h1').firstChild.textContent = '🎉 Куттуктоо ';
-    const lg = new Image(); lg.src = 'icon.png'; lg.alt = ''; lg.className = 'logo'; lg.onerror = () => lg.remove(); document.querySelector('.wrap').prepend(lg);
+    document.body.classList.add('ny');
+    const lg = new Image(); lg.src = 'logo-w.png'; lg.alt = ''; lg.className = 'logo'; lg.onerror = () => lg.remove();
+    const yr = document.createElement('div'); yr.className = 'ny-20'; yr.innerHTML = '<b>20</b><span>ЖЫЛ БИРГЕ</span>';
+    document.querySelector('.wrap').prepend(lg, yr);
+    // акырын жааган кар
+    const cv = document.createElement('canvas'); cv.className = 'snow'; document.body.prepend(cv);
+    const cx = cv.getContext('2d'); const fit = () => { cv.width = innerWidth; cv.height = innerHeight; }; fit(); addEventListener('resize', fit);
+    const P = Array.from({ length: 40 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .3 + Math.random() * .7, a: Math.random() * 6.28 }));
+    const snow = () => { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.85)';
+      for (const p of P) { p.a += .02; p.y += p.v; p.x += Math.sin(p.a) * .4; if (p.y > cv.height) { p.y = -5; p.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.28); cx.fill(); }
+      requestAnimationFrame(snow); };
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) snow();
     document.title = 'Куттуктоо' + (radio ? ' — ' + radio : '');
     $('nameLbl').textContent = 'Атыңыз (ырчы, артист)';
     $('name').placeholder = 'Мисалы: Баланчаев Түкүнчө';
