@@ -1,0 +1,12 @@
+{
+  "name": "Миң Кыял FM — диктофон",
+  "short_name": "Диктофон",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14161a",
+  "theme_color": "#c62828",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

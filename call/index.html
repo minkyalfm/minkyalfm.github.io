@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Студияга чалуу</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #14161a; color: #e6e8ec; display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 460px; padding: 22px 18px 40px; }
+  h1 { font-size: 22px; margin: 4px 0 4px; }
+  .sub { color: #9aa1ad; font-size: 14px; margin-bottom: 18px; }
+  label { display: block; font-size: 14px; color: #b8bec9; margin: 12px 0 6px; }
+  input[type=text] { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 1px solid #353943; background: #1d2028; color: #fff; }
+  .chk { display: flex; gap: 10px; align-items: center; margin: 12px 0; font-size: 15px; color: #e6e8ec; }
+  .chk input { width: 22px; height: 22px; }
+  button { width: 100%; font-size: 18px; font-weight: 700; padding: 15px; border-radius: 12px; border: none; margin-top: 14px; cursor: pointer; }
+  .call { background: #1f8f4e; color: #fff; }
+  .hang { background: #c62828; color: #fff; }
+  .ghost { background: #2a2d34; color: #e6e8ec; font-weight: 500; font-size: 15px; padding: 11px; }
+  .status { margin-top: 18px; padding: 16px; border-radius: 12px; background: #1d2028; text-align: center; font-size: 17px; }
+  .status.air { background: #7a1c1c; color: #fff; font-weight: 700; }
+  .status.talk { background: #1f4f7a; color: #fff; }
+  .meter { height: 8px; background: #2a2d34; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .meter div { height: 100%; width: 0; background: #4caf50; transition: width .08s linear; }
+  video { width: 100%; border-radius: 12px; margin-top: 12px; background: #000; display: none; }
+  .tip { color: #8a909c; font-size: 13px; margin-top: 14px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📞 Студияга чалуу</h1>
+  <div class="sub" id="sub">Түз эфирге кошулуу үчүн атыңызды жазып, «Чалуу» баскычын басыңыз.</div>
+
+  <div id="form">
+    <label for="name">Атыңыз жана шаарыңыз</label>
+    <input type="text" id="name" placeholder="Мисалы: Айбек, Ош" maxlength="40">
+    <label class="chk"><input type="checkbox" id="hp"> Наушник кийдим (үн тазараак угулат)</label>
+    <button class="call" id="btnCall">📞 Чалуу</button>
+    <div class="tip">Микрофонго уруксат сураганда «Уруксат берүү» деп басыңыз. Тынч жерде сүйлөңүз.</div>
+  </div>
+
+  <div id="live" class="hidden">
+    <div class="status" id="status">Туташып жатат…</div>
+    <div class="meter"><div id="meter"></div></div>
+    <video id="selfVideo" autoplay playsinline muted></video>
+    <button class="ghost hidden" id="btnSound">🔊 Үндү күйгүзүү</button>
+    <button class="hang" id="btnHang">✕ Бүтүрүү</button>
+    <div class="tip">📱 Сүйлөшүү бүткөнчө бул баракчаны жаппаңыз жана экранды өчүрбөңүз — антпесеңиз үнүңүз үзүлүп калат.</div>
+  </div>
+  <audio id="studioAudio" autoplay playsinline></audio>
+</div>
+
+<script src="tmc-call.js?v=6"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const studioId = params.get('s');
+  const radio = params.get('r');
+  if (radio) { document.title = radio + ' — студияга чалуу'; $('sub').textContent = radio + ' — түз эфирге кошулуу үчүн атыңызды жазып, «Чалуу» баскычын басыңыз.'; }
+  if (!studioId) { $('sub').textContent = 'Шилтеме толук эмес. Радиодон шилтемени кайра сураңыз.'; $('btnCall').disabled = true; }
+  try { $('name').value = localStorage.getItem('tmcName') || ''; } catch {}
+
+  let sig = null, pc = null, stream = null, callId = null, ended = false;
+  const myId = TmcCall.randomId('tmc-g-', 12);
+
+  function setStatus(text, cls) { $('status').textContent = text; $('status').className = 'status ' + (cls || ''); }
+
+  function meter(s) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const an = ctx.createAnalyser(); an.fftSize = 512;
+      ctx.createMediaStreamSource(s).connect(an);
+      const d = new Uint8Array(an.fftSize);
+      (function loop() {
+        an.getByteTimeDomainData(d);
+        let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v - 128));
+        $('meter').style.width = Math.min(100, pk / 1.28) + '%';
+        if (!ended) requestAnimationFrame(loop);
+      })();
+    } catch {}
+  }
+
+  async function start() {
+    const name = $('name').value.trim();
+    if (!name) { $('name').focus(); $('name').style.borderColor = '#e53935'; return; }
+    try { localStorage.setItem('tmcName', name); } catch {}
+    const hp = $('hp').checked, cam = false; // азырынча үн гана
+    $('form').classList.add('hidden'); $('live').classList.remove('hidden');
+    setStatus('Микрофонго уруксат берилүүдө…');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: !hp, noiseSuppression: false, autoGainControl: !hp, channelCount: 1, sampleRate: 48000 },
+        video: cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 15 } } : false
+      });
+    } catch (e) {
+      setStatus('Микрофонго уруксат берилген жок. Браузердин жөндөөсүнөн уруксат берип, баракчаны жаңыртыңыз.');
+      return;
+    }
+    meter(stream);
+    keepAwake();
+    if (cam) { $('selfVideo').srcObject = stream; $('selfVideo').style.display = 'block'; }
+
+    callId = TmcCall.randomId('c', 8);
+    pc = new RTCPeerConnection({ iceServers: TmcCall.ICE });
+    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+    pc.ontrack = (e) => {
+      const a = $('studioAudio');
+      a.srcObject = e.streams[0];
+      a.play().catch(() => { $('btnSound').classList.remove('hidden'); });
+    };
+    pc.onicecandidate = (e) => { if (e.candidate) sig.send('CANDIDATE', studioId, { callId, c: e.candidate }); };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') pc._was = true;
+      if (pc.connectionState === 'failed') setStatus(pc._was ? 'Байланыш үзүлдү. Интернетти текшерип, кайра чалыңыз.' : 'Мобилдик интернеттен студияга туташпай жатат. Wi-Fi\'га туташып, кайра чалыңыз.');
+    };
+
+    sig = new TmcCall.Signal(myId, onSignal);
+    let netOk = false;
+    sig.onState = (s) => {
+      if (s === 'open') { netOk = true; if (!rang && !answered) setStatus('📡 Сервер туташты. Студияны издеп жатабыз…'); }
+      if (s === 'error') setStatus('Сервер менен байланыш жок. Бир аздан кийин кайра аракет кылыңыз.');
+    };
+    setStatus('📡 Сервер менен туташууда…');
+    setTimeout(() => { if (!netOk && !ended) setStatus('Сервер менен туташа албай жатат. Интернетти текшериңиз же башка тармактан (Wi-Fi / мобилдик) аракет кылыңыз.'); }, 10000);
+    const offer = await pc.createOffer();
+    offer.sdp = TmcCall.hiQualitySdp(offer.sdp);
+    await pc.setLocalDescription(offer);
+    // Байланыш даректерин чогултуп бүтөбүз (3 секундга чейин) — алар чакырыктын ичине кошулат
+    await new Promise((res) => {
+      if (pc.iceGatheringState === 'complete') return res();
+      const t = setTimeout(res, 3000);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+    const knock = () => sig.send('OFFER', studioId, { k: 'knock', callId, name, video: cam, sdp: pc.localDescription.sdp });
+    knock();
+    let tries = 0;
+    // Студия "коңгуроо угулду" деп жооп бергенче чакырыкты кайталайбыз
+    knockTimer = setInterval(() => {
+      if (answered || ended) return;
+      tries++;
+      knock();
+      if (!rang && netOk && tries === 4) setStatus('⏳ Студия жооп бербей жатат. Радиодо программа ачык экенин текшериңиз. Биз чалууну улантып жатабыз…');
+    }, 4000);
+  }
+
+  let answered = false, rang = false, knockTimer = null;
+  async function onSignal(m) {
+    const p = m.payload || {};
+    if (m.type === 'EXPIRE') { if (!answered) setStatus('Студия азыр байланышта эмес. Бир аздан кийин кайра чалыңыз.'); return; }
+    if (p.callId && p.callId !== callId) return;
+    if (m.type === 'OFFER' && p.k === 'ringing') {
+      if (!rang && !answered) { rang = true; setStatus('📞 Студияда коңгуроо кагылып жатат… DJ кабыл алганча күтүңүз.'); }
+      return;
+    }
+    if (m.type === 'ANSWER' && p.sdp) {
+      answered = true;
+      await pc.setRemoteDescription({ type: 'answer', sdp: TmcCall.hiQualitySdp(p.sdp) });
+      TmcCall.boostSenders(pc);
+      setStatus('🎧 DJ сиз менен сүйлөшүп жатат (эфирден тышкары)', 'talk');
+    } else if (m.type === 'CANDIDATE' && p.c) {
+      try { await pc.addIceCandidate(p.c); } catch {}
+    } else if (m.type === 'OFFER' && p.k === 'state') {
+      if (p.st === 'air') setStatus('🔴 СИЗ ЭФИРДЕСИЗ', 'air');
+      else if (p.st === 'screen') setStatus('🎧 DJ сиз менен сүйлөшүп жатат (эфирден тышкары)', 'talk');
+      else if (p.st === 'wait') setStatus('⏳ Күтүңүз, DJ жакында кайра кошулат.');
+    } else if (m.type === 'OFFER' && (p.k === 'hang' || p.k === 'reject')) {
+      finish(p.k === 'reject' ? 'DJ азыр кабыл ала албайт. Кийинчерээк кайра чалыңыз.' : 'Чалуу бүттү. Рахмат! 🙏');
+    }
+  }
+
+  // Экран өчүп калбасын (телефон экраны өчсө, браузер микрофонду токтотуп коёт)
+  let wakeLock = null;
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !ended && stream) keepAwake();
+    // Башка тиркемеге өтүп кетсе — студияга билдиребиз
+    if (sig && callId && !ended) sig.send('OFFER', studioId, { k: 'vis', callId, v: document.visibilityState });
+  });
+
+  function finish(text) {
+    if (ended) return;
+    ended = true;
+    clearInterval(knockTimer);
+    try { if (sig && callId) sig.send('OFFER', studioId, { k: 'hang', callId }); } catch {}
+    try { pc && pc.close(); } catch {}
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    try { wakeLock && wakeLock.release(); } catch {}
+    setTimeout(() => { try { sig && sig.close(); } catch {} }, 500);
+    setStatus(text || 'Чалуу бүттү. Рахмат! 🙏');
+    $('btnHang').classList.add('hidden');
+  }
+
+  $('btnCall').onclick = start;
+  $('btnHang').onclick = () => finish();
+  $('btnSound').onclick = () => { $('studioAudio').play(); $('btnSound').classList.add('hidden'); };
+  window.addEventListener('pagehide', () => finish());
+})();
+</script>
+</body>
+</html>
