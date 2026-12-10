@@ -46,19 +46,31 @@
   .trim .row { display: flex; justify-content: space-between; font-size: 13px; color: #b8bec9; }
   audio { width: 100%; margin-top: 8px; }
   .hidden { display: none; }
-  body.ny { background: #050505 url(ny-m.jpg) center top / cover fixed; }
-  body.ny .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  body.ny .wrap { position: relative; z-index: 1; }
-  body.ny input, body.ny .item, body.ny .review { background: rgba(28,28,30,.72) !important; border: 1px solid rgba(255,255,255,.18) !important; outline: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  body.ny .hint, body.ny label { color: #c9c9c9; }
-  body.ny .script { background: rgba(28,28,30,.72); color: #fff; font-weight: 500; border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  body.ny .script b { color: #ff6f61; }
+  body.ny { background: linear-gradient(180deg,#0e2456 0%,#16367a 55%,#1b3f86 100%) fixed; padding-bottom: 0; }
+  html:has(body.ny) { background: #1b3f86; }
+  body.ny { min-height: 100vh; display: flex; flex-direction: column; }
+  .ny-foot { display: block; width: 100%; margin-top: auto; position: relative; z-index: 1; -webkit-mask-image: linear-gradient(transparent, #000 22%); mask-image: linear-gradient(transparent, #000 22%); }
+  body.ny h2, body.ny .muted, body.ny .empty { color: #e6ecff !important; }
+  body.ny .snow { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  body.ny .wrap { position: relative; z-index: 1; padding-top: 0; width: 100%; box-sizing: border-box; }
+  body.ny h1 { display: none; }
+  .ny-head { display: block; width: calc(100% + 32px); margin: 0 -16px -6px; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+  body.ny label { color: #fff; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  body.ny input { background: #fffdf7 !important; color: #222 !important; border: 3px solid #e53935 !important; border-radius: 14px !important; font-weight: 600; }
+  body.ny .ny-holly { text-align: center; font-size: 30px; margin: 4px 0 -22px; position: relative; z-index: 2; }
+  body.ny .script { position: relative; background: #fbf4e8; color: #1c2140; font-size: 22px; font-weight: 700; text-align: center; padding: 20px 16px;
+    border: 9px solid transparent; border-radius: 22px;
+    background: linear-gradient(#fbf4e8,#f6ead6) padding-box, repeating-linear-gradient(45deg,#e53935 0 9px,#ffffff 9px 18px) border-box;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45), 0 0 18px rgba(255,220,150,.35); }
+  body.ny .script b { color: #d50000; }
+  body.ny .hint { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); font-size: 15px; }
+  body.ny #grBox .hint::before { content: '🎙 '; }
+  body.ny #btnRec { background: radial-gradient(circle at 40% 30%, #ff5a4a, #e00000 55%, #a30000) !important; border: 6px solid #ffe1c8; box-shadow: 0 0 0 3px #e8a64a, 0 0 32px rgba(255,190,90,.8); }
+  body.ny #timer, body.ny .timer { color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
   body.ny #net { display: none; }
-  body.ny #btnRec { box-shadow: 0 0 0 10px rgba(198,40,40,.25), 0 0 40px rgba(255,60,60,.55); background: radial-gradient(circle at 35% 30%, #ff6b6b, #c62828 60%, #8e1414); }
-  .ny-20 { text-align: center; margin: 4px 0 12px; line-height: 1; }
-  .ny-20 b { display: block; font-size: 76px; font-weight: 900; background: linear-gradient(180deg,#fff6c9 0%,#ffd860 35%,#d99a1e 70%,#fff0a0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(255,200,60,.55)); }
-  .ny-20 span { display: block; margin-top: 2px; font-size: 22px; font-weight: 900; letter-spacing: 2px; background: linear-gradient(180deg,#fff3c4,#e0a83a); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .logo { display:block; width: 210px; height:auto; margin: 6px auto 10px; padding: 14px 18px; border-radius: 18px; background: rgba(20,22,24,.78); border: 2px solid rgba(0,200,210,.75); box-shadow: 0 0 18px rgba(0,210,220,.55), inset 0 0 12px rgba(0,210,220,.25); }
+  body.ny .item, body.ny .review { background: rgba(10,25,60,.85) !important; border: 1px solid rgba(255,255,255,.2) !important; }
+  body.ny .thanks { background: #c62828; border: 3px solid #ffe1c8; }
+  .logo { display: none; }
   .script { background: #fff8e1; color: #222; border-radius: 12px; padding: 14px 16px; font-size: 21px; line-height: 1.45; font-weight: 600; margin: 6px 0 8px; }
   .script b { color: #c62828; }
   .thanks { background: #1b5e20; color: #fff; border-radius: 12px; padding: 14px; font-size: 18px; text-align: center; margin: 10px 0; }
@@ -154,9 +166,10 @@
   if (greet) {
     document.querySelector('h1').firstChild.textContent = '🎉 Куттуктоо ';
     document.body.classList.add('ny');
-    const lg = new Image(); lg.src = 'logo-t.png'; lg.alt = ''; lg.className = 'logo'; lg.onerror = () => lg.remove();
-    const yr = document.createElement('div'); yr.className = 'ny-20'; yr.innerHTML = '<b>20</b><span>ЖЫЛ БИРГЕ</span>';
-    document.querySelector('.wrap').prepend(lg, yr);
+    const hd = new Image(); hd.src = 'head.jpg'; hd.alt = 'Миң Кыял FM — 20 жыл бирге. Куттуктоо!'; hd.className = 'ny-head';
+    document.querySelector('.wrap').prepend(hd);
+    const ft = new Image(); ft.src = 'foot.jpg'; ft.alt = ''; ft.className = 'ny-foot'; document.body.appendChild(ft);
+    $('script').parentNode.insertBefore(Object.assign(document.createElement('div'), { className: 'ny-holly', textContent: '🎄' }), $('script'));
     // акырын жааган кар
     const cv = document.createElement('canvas'); cv.className = 'snow'; document.body.prepend(cv);
     const cx = cv.getContext('2d'); const fit = () => { cv.width = innerWidth; cv.height = innerHeight; }; fit(); addEventListener('resize', fit);
