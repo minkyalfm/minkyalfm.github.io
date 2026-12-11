@@ -395,7 +395,7 @@
 
   // ---------- Тизме ----------
   let openTrim = null;
-  const STATUS = { new: ['Жөнөтүлө элек', ''], queued: ['⏳ Интернет күтүүдө', 'queued'], sending: ['📡 Жөнөтүлүүдө…', 'sending'], sent: ['✓ Радиого жетти', 'sent'] };
+  const STATUS = { new: ['Жөнөтүлө элек', ''], queued: ['⏳ Интернет күтүүдө', 'queued'], sending: ['📡 Жөнөтүлүүдө… баракчаны жаппаңыз', 'sending'], sent: ['✓ Радиого жетти', 'sent'] };
   async function render() {
     const items = await allItems();
     $('list').innerHTML = items.length ? items.map((it) => {
@@ -567,8 +567,14 @@
         if (it.status !== 'queued' && it.status !== 'sending') continue;
         it.status = 'sending'; it.err = ''; await putItem(it); render();
         try {
-          try { if (!netOn) throw new Error('сигнал жок'); await sendOne(it); }
-          catch (e1) { await inboxUpload(it); it.viaInbox = true; } // студия жабык — кутучага
+          if (greet) {
+            // Куттуктоо: адегенде кутучага (бир нече секунд) — ырчы баракчаны жаап койсо да жоголбойт
+            try { await inboxUpload(it); it.viaInbox = true; }
+            catch (e0) { if (!netOn) throw e0; await sendOne(it); }
+          } else {
+            try { if (!netOn) throw new Error('сигнал жок'); await sendOne(it); }
+            catch (e1) { await inboxUpload(it); it.viaInbox = true; } // студия жабык — кутучага
+          }
           it.status = 'sent'; it.err = '';
           if (greet) { $('thanks').classList.remove('hidden'); setTimeout(() => $('thanks').classList.add('hidden'), 15000); }
         }
