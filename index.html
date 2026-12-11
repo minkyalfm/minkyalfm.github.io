@@ -54,6 +54,8 @@
   body.ny .snow { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
   body.ny .wrap { position: relative; z-index: 1; padding-top: 0; width: 100%; box-sizing: border-box; }
   body.ny h1 { display: none; }
+  .ny-intro { margin: 8px 0 14px; padding: 12px 14px; border-radius: 14px; background: rgba(10,25,60,.75); border: 1px solid rgba(255,215,120,.55); color: #fff; font-size: 17px; line-height: 1.45; text-align: center; box-shadow: 0 0 18px rgba(255,200,90,.25); }
+  .ny-intro b { display: block; color: #ffd76a; font-size: 19px; margin-bottom: 2px; }
   .ny-head { display: block; width: calc(100% + 32px); margin: 0 -16px -6px; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
   body.ny label { color: #fff; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   body.ny input { background: #fffdf7 !important; color: #222 !important; border: 3px solid #e53935 !important; border-radius: 14px !important; font-weight: 600; }
@@ -169,6 +171,7 @@
     document.body.classList.add('ny');
     const hd = new Image(); hd.src = 'head.jpg'; hd.alt = 'Миң Кыял FM — 20 жыл бирге. Куттуктоо!'; hd.className = 'ny-head';
     document.querySelector('.wrap').prepend(hd);
+    const intro = document.createElement('div'); intro.className = 'ny-intro'; intro.innerHTML = '<b>Урматтуу замандаш!</b> Биз сизден шаңдуу куттуктоо күтөбүз жана угармандарыбызга майрамдык маанай тартуулайсыз деп ишенебиз!'; hd.after(intro);
     const ft = new Image(); ft.src = 'foot.jpg'; ft.alt = ''; ft.className = 'ny-foot'; document.body.appendChild(ft);
     $('script').parentNode.insertBefore(Object.assign(document.createElement('div'), { className: 'ny-holly', textContent: '🎄' }), $('script'));
     // акырын жааган кар
