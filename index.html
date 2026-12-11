@@ -395,7 +395,7 @@
 
   // ---------- Тизме ----------
   let openTrim = null;
-  const STATUS = { new: ['Жөнөтүлө элек', ''], queued: ['⏳ Интернет күтүүдө', 'queued'], sending: ['📡 Жөнөтүлүүдө…', 'sending'], sent: ['✓ Студияга жетти', 'sent'] };
+  const STATUS = { new: ['Жөнөтүлө элек', ''], queued: ['⏳ Интернет күтүүдө', 'queued'], sending: ['📡 Жөнөтүлүүдө…', 'sending'], sent: ['✓ Радиого жетти', 'sent'] };
   async function render() {
     const items = await allItems();
     $('list').innerHTML = items.length ? items.map((it) => {
@@ -541,16 +541,37 @@
       throw new Error('студияга толук жеткен жок, кайра аракет кылынат');
     } finally { waiters.delete(xid); }
   }
+  // Интернет кутуча: студиядагы TMC жабык болсо — жазуу Supabase кутучасына түшөт, TMC ачылганда өзү алат
+  const INBOX = { url: 'https://btqtlfopkcnmtkgdbcut.supabase.co', key: 'sb_publishable_5AyrQ2BwqoYZMtvtCdWgyQ_I2D7og0A', bucket: 'kuttuktoo' };
+  async function inboxUpload(it) {
+    if (!studioId) throw new Error('шилтеме толук эмес');
+    const meta = { kind: it.kind || (greet ? 'greet' : listener ? 'salam' : 'report'), name: it.name, title: it.title, mime: it.mime, size: it.blob.size, dur: it.dur, trimS: it.trimS, trimE: it.trimE, created: it.created, id: it.id };
+    const base = `${INBOX.url}/storage/v1/object/${INBOX.bucket}/${encodeURIComponent(studioId)}/${encodeURIComponent(it.id)}`;
+    const ext = /mp4/.test(it.mime || '') ? '.m4a' : /ogg/.test(it.mime || '') ? '.ogg' : '.webm';
+    const put = async (url, body, type) => {
+      const r = await fetch(url, { method: 'POST', headers: { apikey: INBOX.key, 'content-type': type, 'x-upsert': 'false' }, body });
+      if (r.ok) return;
+      const t = await r.text();
+      if (r.status === 409 || /Duplicate|already exists/i.test(t)) return; // мурунку аракетте жүктөлгөн
+      throw new Error('кутуча: ' + r.status + ' ' + t.slice(0, 120));
+    };
+    await put(base + ext, it.blob, it.mime || 'audio/webm');
+    await put(base + '.json', new Blob([JSON.stringify(meta)], { type: 'application/json' }), 'application/json');
+  }
   async function pump() {
     if (busy || !navigator.onLine) return;
     ensureSig();
-    if (!netOn) return;
     busy = true;
     try {
       for (const it of await allItems()) {
         if (it.status !== 'queued' && it.status !== 'sending') continue;
         it.status = 'sending'; it.err = ''; await putItem(it); render();
-        try { await sendOne(it); it.status = 'sent'; it.err = ''; it.blob = it.blob; if (greet) { $('thanks').classList.remove('hidden'); setTimeout(() => $('thanks').classList.add('hidden'), 15000); } }
+        try {
+          try { if (!netOn) throw new Error('сигнал жок'); await sendOne(it); }
+          catch (e1) { await inboxUpload(it); it.viaInbox = true; } // студия жабык — кутучага
+          it.status = 'sent'; it.err = '';
+          if (greet) { $('thanks').classList.remove('hidden'); setTimeout(() => $('thanks').classList.add('hidden'), 15000); }
+        }
         catch (err) { it.status = 'queued'; it.err = err.message; }
         await putItem(it); render();
         if (it.status !== 'sent') break; // кийинки аракетке чейин күтөбүз
