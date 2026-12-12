@@ -76,6 +76,15 @@
   nav.tab button.on { color: var(--blue); } nav.tab button.on i { filter: none; opacity: 1; }
   .toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; max-width: 90vw; text-align: center; }
   .toast.on { opacity: 1; }
+  .airbar { position: sticky; top: 6px; z-index: 5; display: none; align-items: center; gap: 10px; background: var(--red); color: #fff; border-radius: 16px; padding: 9px 12px; box-shadow: 0 6px 18px rgba(225,29,72,.35); margin: 0 16px 12px; }
+  .airbar.on { display: flex; }
+  .airbar .eq { display: flex; gap: 2px; align-items: flex-end; height: 16px; flex: none; }
+  .airbar .eq i { width: 3px; background: #fff; border-radius: 2px; animation: eq 1s ease-in-out infinite; }
+  .airbar .eq i:nth-child(2) { animation-delay: .2s; } .airbar .eq i:nth-child(3) { animation-delay: .4s; }
+  @keyframes eq { 0%,100% { height: 4px; } 50% { height: 16px; } }
+  .airbar small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .5px; opacity: .85; }
+  .airbar b { font-size: 13px; }
+  .airbar button { flex: none; border: 0; background: #fff; color: var(--red); font: inherit; font-weight: 800; font-size: 12px; padding: 7px 12px; border-radius: 999px; }
   audio { display: none; }
 </style>
 </head>
@@ -86,6 +95,7 @@
     <div class="island"><span class="mono" id="clock">--:--</span><span class="pill-live"><span class="dot"></span>ЭФИРДЕ</span></div>
   </header>
 
+  <div class="airbar" id="airBar"><div class="eq"><i></i><i></i><i></i></div><div class="grow"><small>📻 АЗЫР ЭФИРДЕ ЫРДАП ЖАТАТ</small><b class="trunc" style="display:block" id="airBarT">—</b></div><button id="airBarBtn">Эфирге кайтуу</button></div>
   <main>
     <!-- Радио бөлүгү алынды; «Эфир менен угуу» плеердин ▶ баскычында -->
     <div style="display:none"><span id="radioNow"></span><button id="radioBtn"><span id="radioTxt"></span></button><input type="range" id="vol" value="80"><span id="volTxt"></span><div id="radioNote"></div></div>
@@ -294,6 +304,13 @@ function render() {
   else { const p = live ? air[air.indexOf(live) + 1] : null; $('nxK').textContent = 'Мурунку'; $('nxT').textContent = p ? (p.artist ? p.artist + ' — ' : '') + p.title : '—'; $('nxD').textContent = p ? hm(new Date(p.started_at)) : ''; }
 }
 
+// ---- Угарман өз ырын угуп жатканда — эфирде эмне ырдап жатканын көрсөтүп, радиого чакырат ----
+$('airBarBtn').onclick = () => { stopSong(); au.removeAttribute('src'); $('radioBtn').click(); };
+function renderAirBar() {
+  const live = liveSong(), show = mode === 'song' && !!cur && !!live;
+  $('airBar').classList.toggle('on', show);
+  if (show) $('airBarT').textContent = (live.artist ? live.artist + ' — ' : '') + live.title;
+}
 // ---- Төмөнкү меню ----
 document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
   document.querySelectorAll('nav.tab button').forEach((x) => x.classList.toggle('on', x === b));
@@ -301,7 +318,7 @@ document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
   if (b.dataset.go === 's-search') setTimeout(() => $('q').focus(), 450);
 }; });
 
-loadAir(); loadLib(); setInterval(loadAir, 5000); setInterval(() => { syncTick(); render(); }, 1000);
+loadAir(); loadLib(); setInterval(loadAir, 5000); setInterval(() => { syncTick(); render(); renderAirBar(); }, 1000);
 </script>
 </body>
 </html>
