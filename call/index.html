@@ -47,6 +47,7 @@
     <video id="selfVideo" autoplay playsinline muted></video>
     <button class="ghost hidden" id="btnSound">🔊 Үндү күйгүзүү</button>
     <button class="ghost" id="btnSpk" style="width:100%;margin:10px 0;font-size:17px;padding:14px">🔈 Катуу сүйлөткүч: өчүк</button>
+    <div class="tip hidden" id="spkTip">📢 Үн дагы эле акырын болсо — сүйлөшүп жатканда телефондун капталындагы <b>үндү катуулатуу (+)</b> баскычын бир нече жолу басыңыз. Samsung'да чалуунун үнү өзүнчө жөнгө салынат.</div>
     <button class="hang" id="btnHang">✕ Бүтүрүү</button>
     <div class="tip">📱 Сүйлөшүү бүткөнчө бул баракчаны жаппаңыз жана экранды өчүрбөңүз — антпесеңиз үнүңүз үзүлүп калат.</div>
   </div>
@@ -75,7 +76,7 @@
       if (on) {
         if (!spkCtx) spkCtx = new (window.AudioContext || window.webkitAudioContext)();
         await spkCtx.resume();
-        if (remote) { try { spkSrc && spkSrc.disconnect(); } catch {} spkSrc = spkCtx.createMediaStreamSource(remote); const g = spkCtx.createGain(); g.gain.value = 2.5; spkSrc.connect(g); g.connect(spkCtx.destination); }
+        if (remote) { try { spkSrc && spkSrc.disconnect(); } catch {} spkSrc = spkCtx.createMediaStreamSource(remote); const cmp = spkCtx.createDynamicsCompressor(); cmp.threshold.value = -30; cmp.ratio.value = 6; cmp.attack.value = 0.003; cmp.release.value = 0.2; const g = spkCtx.createGain(); g.gain.value = 4; spkSrc.connect(cmp); cmp.connect(g); g.connect(spkCtx.destination); }
         a.muted = true;
         // Мүмкүн болсо — «динамик» деген чыгууну тандайт
         try { const devs = await navigator.mediaDevices.enumerateDevices(); const sp = devs.find((d) => d.kind === 'audiooutput' && /speaker|динамик|громко/i.test(d.label)); if (sp && spkCtx.setSinkId) await spkCtx.setSinkId(sp.deviceId); } catch {}
@@ -89,6 +90,7 @@
     spkOn = !spkOn; await spkRoute(spkOn);
     $('btnSpk').textContent = spkOn ? '🔊 Катуу сүйлөткүч: күйүк' : '🔈 Катуу сүйлөткүч: өчүк';
     $('btnSpk').style.background = spkOn ? '#16a34a' : ''; $('btnSpk').style.color = spkOn ? '#fff' : '';
+    if (spkOn && /Android/i.test(navigator.userAgent)) $('spkTip').classList.remove('hidden');
   };
   const myId = TmcCall.randomId('tmc-g-', 12);
 
