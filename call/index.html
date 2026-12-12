@@ -46,6 +46,7 @@
     <div class="meter"><div id="meter"></div></div>
     <video id="selfVideo" autoplay playsinline muted></video>
     <button class="ghost hidden" id="btnSound">🔊 Үндү күйгүзүү</button>
+    <button class="ghost" id="btnSpk" style="width:100%;margin:10px 0;font-size:17px;padding:14px">🔈 Катуу сүйлөткүч: өчүк</button>
     <button class="hang" id="btnHang">✕ Бүтүрүү</button>
     <div class="tip">📱 Сүйлөшүү бүткөнчө бул баракчаны жаппаңыз жана экранды өчүрбөңүз — антпесеңиз үнүңүз үзүлүп калат.</div>
   </div>
@@ -65,6 +66,30 @@
   try { $('name').value = localStorage.getItem('tmcName') || ''; } catch {}
 
   let sig = null, pc = null, stream = null, callId = null, ended = false;
+  // 🔊 Катуу сүйлөткүч (WhatsApp'тагыдай): студиянын үнү телефондун чоң динамигинен, катуураак чыгат.
+  // Браузер кулак динамигине (earpiece) жиберип койсо — үндү Web Audio аркылуу медиа динамикке жана 2.5 эсе күчөтүп чыгарабыз.
+  let remote = null, spkOn = false, spkCtx = null, spkSrc = null;
+  async function spkRoute(on) {
+    const a = $('studioAudio');
+    try {
+      if (on) {
+        if (!spkCtx) spkCtx = new (window.AudioContext || window.webkitAudioContext)();
+        await spkCtx.resume();
+        if (remote) { try { spkSrc && spkSrc.disconnect(); } catch {} spkSrc = spkCtx.createMediaStreamSource(remote); const g = spkCtx.createGain(); g.gain.value = 2.5; spkSrc.connect(g); g.connect(spkCtx.destination); }
+        a.muted = true;
+        // Мүмкүн болсо — «динамик» деген чыгууну тандайт
+        try { const devs = await navigator.mediaDevices.enumerateDevices(); const sp = devs.find((d) => d.kind === 'audiooutput' && /speaker|динамик|громко/i.test(d.label)); if (sp && spkCtx.setSinkId) await spkCtx.setSinkId(sp.deviceId); } catch {}
+      } else {
+        try { spkSrc && spkSrc.disconnect(); } catch {} spkSrc = null;
+        a.muted = false; a.play().catch(() => {});
+      }
+    } catch {}
+  }
+  $('btnSpk').onclick = async () => {
+    spkOn = !spkOn; await spkRoute(spkOn);
+    $('btnSpk').textContent = spkOn ? '🔊 Катуу сүйлөткүч: күйүк' : '🔈 Катуу сүйлөткүч: өчүк';
+    $('btnSpk').style.background = spkOn ? '#16a34a' : ''; $('btnSpk').style.color = spkOn ? '#fff' : '';
+  };
   const myId = TmcCall.randomId('tmc-g-', 12);
 
   function setStatus(text, cls) { $('status').textContent = text; $('status').className = 'status ' + (cls || ''); }
@@ -109,6 +134,7 @@
     stream.getTracks().forEach((t) => pc.addTrack(t, stream));
     pc.ontrack = (e) => {
       const a = $('studioAudio');
+      remote = e.streams[0]; if (spkOn) spkRoute(true);
       a.srcObject = e.streams[0];
       a.play().catch(() => { $('btnSound').classList.remove('hidden'); });
     };
