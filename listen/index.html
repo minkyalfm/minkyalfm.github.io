@@ -158,7 +158,7 @@ async function liveFresh() {
 }
 async function startStream() {
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 6, manifestLoadingMaxRetry: 6,
+    hls = new Hls({ liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 5, maxLiveSyncPlaybackRate: 1.1, manifestLoadingMaxRetry: 10, levelLoadingMaxRetry: 10,
       xhrSetup: (xhr, url) => { if (url.includes('.m3u8')) xhr.open('GET', url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), true); } });
     hls.loadSource(LIVE_URL); hls.attachMedia(au);
     hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) { stopStream(); note('Түз эфир үзүлдү'); render(); } });
@@ -211,7 +211,7 @@ const songUrl = (s) => SB + '/storage/v1/object/public/' + (s.up ? 'lis-uploads/
 let syncPath = '', lastNote = '', libAt = 0;
 const note = (t) => { if (t !== lastNote) { lastNote = t; toast(t); } };
 function syncTick() {
-  if (streaming) { LIVE_DELAY = hls && hls.latency ? hls.latency : 20; return; }
+  if (streaming) { LIVE_DELAY = hls && hls.latency ? hls.latency : 8; return; }
   if (!liveOn) return;
   const live = liveSong();
   const s = live && ((live.art && lib.find((x) => x.path === live.art)) || lib.find((x) => x.song_key === live.song_key));
