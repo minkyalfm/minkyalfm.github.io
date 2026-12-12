@@ -4,218 +4,274 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Миң Кыял FM — угарман</title>
-<meta name="theme-color" content="#0B132B">
+<meta name="theme-color" content="#F2F2F7">
 <meta property="og:title" content="Миң Кыял FM — ырларды угуп, бааңызды бериңиз">
 <meta property="og:description" content="Түз эфир, 👍/👎 жана радионун бүт ырлары бир жерде. Сиз жактырган ырлар эфирден көбүрөөк чыгат!">
 <meta property="og:image" content="https://minkyalfm.github.io/icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon.png">
 <style>
-  :root { --bg:#0B132B; --card:#162447; --card2:#1F305E; --line:#2D4073; --ink:#F1F5F9; --muted:#B8C4DB; --gold:#D4AF37; --gold2:#F3D06B; --red:#E11D48; --green:#16A34A; }
+  /* Дизайн: Google Stitch «Миң Кыял FM — Смартфон плеер» (Apple iOS стили) */
+  :root { --bg:#F2F2F7; --card:#FFFFFF; --fill:#E5E5EA; --soft:#EFEFF4; --ink:#1C1C1E; --muted:#636366; --blue:#0062CC; --red:#E11D48; --green:#15803D; --amber:#B45309; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); min-height: 100vh; }
-  header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
-  header img { width: 40px; height: 40px; border-radius: 12px; }
-  header b { font-size: 18px; } header small { display: block; color: var(--gold2); font-size: 12px; }
-  .tabs { display: flex; gap: 6px; margin: 8px 16px; padding: 4px; background: var(--card); border-radius: 999px; }
-  .tabs button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 9px; border-radius: 999px; font: inherit; font-weight: 700; }
-  .tabs button.on { background: var(--gold); color: var(--bg); }
-  section { display: none; padding: 4px 16px; } section.on { display: block; }
-  .hero { background: linear-gradient(160deg, var(--card2), var(--card)); border: 1px solid var(--line); border-radius: 24px; padding: 18px; text-align: center; }
-  .live { display: inline-flex; align-items: center; gap: 6px; background: var(--red); color: #fff; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; letter-spacing: .5px; }
-  .live i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
-  @keyframes blink { 50% { opacity: .3; } }
-  .disc { width: 150px; height: 150px; margin: 18px auto 12px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--bg) 0 18%, var(--gold) 19% 21%, var(--card2) 22% 100%); display: flex; align-items: center; justify-content: center; border: 3px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
-  .disc.spin { animation: spin 8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
-  .now-t { font-size: 21px; font-weight: 800; margin-top: 4px; } .now-a { color: var(--muted); margin-top: 2px; min-height: 20px; }
-  .vote { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
-  .vote button { border: 0; font: inherit; font-size: 17px; font-weight: 800; padding: 13px 22px; border-radius: 999px; color: #fff; min-width: 130px; }
-  .vote .up { background: var(--green); } .vote .down { background: #475569; }
-  .vote button.done { outline: 3px solid var(--gold2); } .vote button:disabled { opacity: .45; }
-  .play-live { margin-top: 16px; border: 1px solid var(--gold); background: transparent; color: var(--gold2); font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 999px; }
-  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
-  h3 { font-size: 13px; letter-spacing: .6px; color: var(--gold2); margin: 20px 2px 8px; text-transform: uppercase; }
-  .row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
-  .row .tx { flex: 1; min-width: 0; } .row .tt { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .aa { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .tm { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .ib { border: 0; background: var(--card2); color: var(--ink); width: 40px; height: 40px; border-radius: 50%; font-size: 17px; flex: none; }
-  .ib.on { background: var(--gold); color: var(--bg); } .ib.g.on { background: var(--green); color: #fff; }
-  .search { width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; padding: 12px 16px; border-radius: 999px; margin: 6px 0 12px; outline: none; }
-  .player { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(11,19,43,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: none; }
-  .player.on { display: block; }
-  .pl-top { display: flex; align-items: center; gap: 10px; } .pl-top .tx { flex: 1; min-width: 0; }
-  .pl-bar { height: 4px; background: var(--card2); border-radius: 2px; margin-top: 8px; overflow: hidden; } .pl-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
-  .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--gold); padding: 10px 16px; border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; max-width: 90vw; text-align: center; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 430px; margin: 0 auto; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; overflow: hidden; flex: none; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .brand b { font-size: 15px; font-weight: 800; } .brand .fm { color: var(--blue); font-size: 11px; font-weight: 700; margin-left: 4px; }
+  .brand small { display: block; color: var(--muted); font-size: 11px; }
+  .island { background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 6px 4px 12px; display: flex; align-items: center; gap: 8px; flex: none; }
+  .island .mono { font-weight: 700; font-size: 12px; }
+  .pill-live { background: var(--red); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; display: flex; align-items: center; gap: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; flex: none; } .pill-live .dot { animation: blink 1.2s infinite; } @keyframes blink { 50% { opacity: .3; } }
+  main { padding: 0 16px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--card); border: 1px solid rgba(0,0,0,.05); border-radius: 18px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); scroll-margin-top: 10px; }
+  .card.big { border-radius: 26px; padding: 16px; }
+  .row { display: flex; align-items: center; gap: 10px; } .grow { flex: 1; min-width: 0; }
+  .trunc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kicker { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
+  .btn { border: 0; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform .1s; color: inherit; }
+  .btn:active { transform: scale(.95); }
+  .radio-btn { background: var(--red); color: #fff; font-weight: 800; font-size: 12px; padding: 9px 14px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.15); flex: none; }
+  .radio-btn.on { background: var(--ink); }
+  .vol { margin-top: 12px; background: var(--soft); border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  input[type=range] { flex: 1; accent-color: var(--blue); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .cover { width: 80px; height: 80px; border-radius: 18px; flex: none; background: linear-gradient(140deg, #0062CC, #E11D48); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 30px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .cover.spin { animation: pulse 2s ease-in-out infinite; } @keyframes pulse { 50% { transform: scale(.95); } }
+  .t1 { font-size: 18px; font-weight: 800; } .a1 { color: var(--muted); font-weight: 500; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--soft); }
+  .chip.g { background: #d1fae5; color: #065f46; } .chip.r { background: #ffe4e6; color: #9f1239; }
+  .bar { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; margin-top: 14px; } .bar i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 999px; transition: width .4s linear; }
+  .times { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 4px; }
+  .ctrl { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 0 2px; }
+  .round { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); font-size: 18px; }
+  .play { width: 58px; height: 58px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 24px; box-shadow: 0 4px 12px rgba(0,98,204,.35); }
+  .like { height: 44px; padding: 0 14px; border-radius: 999px; background: var(--amber); color: #fff; font-weight: 800; font-size: 13px; }
+  .like.done { background: var(--green); } .like:disabled { opacity: .55; }
+  .dis { width: 34px; height: 24px; border-radius: 999px; background: var(--soft); font-size: 12px; } .dis.done { background: #475569; } .dis:disabled { opacity: .5; }
+  .next { margin-top: 12px; background: var(--soft); border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .next b { color: var(--blue); font-size: 10px; text-transform: uppercase; flex: none; }
+  h2 { margin: 0; font-size: 15px; font-weight: 800; }
+  .search { margin-top: 12px; background: var(--soft); border: 1px solid rgba(0,0,0,.05); border-radius: 999px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .search input { flex: 1; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; font-size: 14px; min-width: 0; }
+  .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .chips button { flex: none; border: 0; font: inherit; font-weight: 700; font-size: 12px; padding: 6px 13px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+  .chips button.on { background: var(--blue); color: #fff; }
+  .list { margin-top: 6px; }
+  .trk { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.05); cursor: pointer; }
+  .trk:last-child { border-bottom: 0; }
+  .ico { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; flex: none; font-size: 16px; }
+  .trk.cur .ico { background: rgba(0,98,204,.12); color: var(--blue); }
+  .trk .tt { font-weight: 600; font-size: 13px; } .trk .aa { color: var(--muted); font-size: 12px; }
+  .trk .mono { color: var(--muted); font-size: 11px; }
+  .pbtn { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); color: var(--blue); font-size: 13px; flex: none; }
+  .empty { color: var(--muted); text-align: center; padding: 18px; font-size: 13px; }
+  nav.tab { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(255,255,255,.95); backdrop-filter: blur(12px); border-top: 1px solid rgba(0,0,0,.1); display: flex; justify-content: space-around; padding: 8px 24px calc(8px + env(safe-area-inset-bottom)); }
+  nav.tab button { border: 0; background: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-weight: 700; font-size: 10px; }
+  nav.tab button i { font-style: normal; font-size: 19px; line-height: 1; filter: grayscale(1); opacity: .7; }
+  nav.tab button.on { color: var(--blue); } nav.tab button.on i { filter: none; opacity: 1; }
+  .toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; max-width: 90vw; text-align: center; }
   .toast.on { opacity: 1; }
-  .empty { color: var(--muted); text-align: center; padding: 24px; }
   audio { display: none; }
 </style>
 </head>
 <body oncontextmenu="return false">
-<header><img src="../icon.png" alt=""><div><b>Миң Кыял FM</b><small>Сиз тандаган ырлар эфирден чыгат</small></div></header>
-<div class="tabs"><button data-t="air" class="on">📻 Түз эфир</button><button data-t="lib">🎵 Ырлар</button></div>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo"><img src="../icon.png" alt=""></div><div style="min-width:0"><b>Миң Кыял FM</b><span class="fm">103.7</span><small class="trunc">Сиз тандаган ырлар эфирден чыгат</small></div></div>
+    <div class="island"><span class="mono" id="clock">--:--</span><span class="pill-live"><span class="dot"></span>ЭФИРДЕ</span></div>
+  </header>
 
-<section id="s-air" class="on">
-  <div class="hero">
-    <span class="live"><i></i> ЭФИРДЕ</span>
-    <div class="disc" id="disc"><span style="font-size:34px">🎙</span></div>
-    <div class="now-t" id="nowT">—</div>
-    <div class="now-a" id="nowA"></div>
-    <div class="vote">
-      <button class="up" id="vUp">👍 Жакты</button>
-      <button class="down" id="vDown">👎 Жакпады</button>
-    </div>
-    <button class="play-live" id="liveBtn">▶ Түз эфирди угуу</button>
-    <div class="note" id="liveNote">Радиодон (FM) угуп жатсаңыз да ушул жерден баа бере аласыз.</div>
-  </div>
-  <h3>Акыркы ырлар</h3>
-  <div id="recent"><div class="empty">Жүктөлүүдө…</div></div>
-</section>
+  <main>
+    <!-- Радио угуу -->
+    <section class="card" id="s-radio">
+      <div class="row">
+        <span class="dot" style="background:var(--red);width:10px;height:10px"></span>
+        <div class="grow"><div class="kicker" style="color:var(--red)">Түз эфир • 103.7 FM</div><div class="trunc" style="font-weight:700" id="radioNow">Миң Кыял FM</div></div>
+        <button class="btn radio-btn" id="radioBtn">📻 <span id="radioTxt">Радио угуу</span></button>
+      </div>
+      <div class="vol">🔈<input type="range" id="vol" min="0" max="100" value="80">🔊<span class="mono" id="volTxt" style="font-size:11px;width:32px;text-align:right">80%</span></div>
+      <div class="note" id="radioNote">Радиодон (FM) угуп жатсаңыз да ушул жерден ырларга баа бере аласыз.</div>
+    </section>
 
-<section id="s-lib">
-  <input class="search" id="q" type="search" placeholder="Ыр же ырчыны издөө…" autocomplete="off">
-  <div id="lib"><div class="empty">Жүктөлүүдө…</div></div>
-</section>
+    <!-- Плеер -->
+    <section class="card big" id="s-player">
+      <div class="row" style="justify-content:space-between">
+        <span class="kicker" style="color:var(--blue)">♪ <span id="plKick">Эфирде азыр</span></span>
+        <span class="mono" id="plLeft" style="color:var(--red);font-weight:700;font-size:16px">-0:00</span>
+      </div>
+      <div class="row" style="margin-top:12px;gap:14px">
+        <div class="cover" id="cover">♪</div>
+        <div class="grow">
+          <div class="t1 trunc" id="plT">—</div>
+          <div class="a1 trunc" id="plA"></div>
+          <div class="row" style="margin-top:8px;gap:6px"><span class="chip" id="plChip1">Түз эфир</span><span class="chip r" id="plChip2">Эфирде</span><button class="btn dis" id="vDown" title="Жакпады">👎</button></div>
+        </div>
+      </div>
+      <div class="bar"><i id="plBar"></i></div>
+      <div class="times mono"><span id="plPos">0:00</span><span id="plDur">0:00</span></div>
+      <div class="ctrl">
+        <button class="btn round" id="bPrev" title="Мурунку">⏮</button>
+        <button class="btn play" id="bPlay" title="Баштоо / тыным">▶</button>
+        <button class="btn round" id="bNext" title="Кийинки">⏭</button>
+        <button class="btn like" id="vUp">👍 Жакты</button>
+      </div>
+      <div class="next"><b id="nxK">Мурунку</b><span class="grow trunc" id="nxT">—</span><span class="mono" id="nxD" style="color:var(--muted);font-size:11px"></span></div>
+    </section>
 
-<div class="player" id="player">
-  <div class="pl-top"><div class="tx"><div class="tt" id="plT" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div class="aa" id="plA" style="color:var(--muted);font-size:13px"></div></div>
-    <button class="ib g" id="plUp" title="Жакты">👍</button><button class="ib" id="plBtn">⏸</button><button class="ib" id="plX">✕</button></div>
-  <div class="pl-bar"><i id="plBar"></i></div>
+    <!-- Ыр издөө -->
+    <section class="card" id="s-search">
+      <div class="row" style="justify-content:space-between"><h2>Ыр издөө</h2><span class="mono" id="libCount" style="color:var(--muted);font-size:11px"></span></div>
+      <div class="search">🔍<input id="q" type="search" placeholder="Ыр же аткаруучу издөө..." autocomplete="off"></div>
+      <div class="chips" id="chips"><button data-f="all" class="on">Баары</button><button data-f="hits">Хиттер</button><button data-f="fav">Сүйүктүүлөр</button><button data-f="new">Жаңы</button></div>
+      <div class="list" id="lib"><div class="empty">Жүктөлүүдө…</div></div>
+    </section>
+  </main>
+
+  <nav class="tab">
+    <button data-go="s-radio"><i>📻</i>Радио</button>
+    <button data-go="s-player" class="on"><i>▶️</i>Плеер</button>
+    <button data-go="s-search"><i>🔍</i>Издөө</button>
+  </nav>
 </div>
 <audio id="au" preload="none" controlsList="nodownload"></audio>
 <div class="toast" id="toast"></div>
 
 <script>
 const SB = 'https://btqtlfopkcnmtkgdbcut.supabase.co', KEY = 'sb_publishable_5AyrQ2BwqoYZMtvtCdWgyQ_I2D7og0A';
-// УТРКнын түз эфири. Азырынча http — https баракчада телефон аны ойнотпой коюшу мүмкүн (Cloudflare аркылуу оңдолот)
+// УТРКнын түз эфири. http болгондуктан баракчанын ичинде ойнобосо, жаңы өтмөктө ачылат
 const STREAMS = ['https://85.113.1.228:8000/1000kiyal', 'http://85.113.1.228:8000/1000kiyal'];
 const LIVE_DELAY = 12; // интернеттеги эфирдин кечигүүсү (сек)
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const H = { apikey: KEY, 'content-type': 'application/json' };
+const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 let device = localStorage.getItem('mk_dev');
-if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('mk_dev', device); }
+if (!device) { device = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('mk_dev', device); }
 const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
 let voted = {}; try { const v = JSON.parse(localStorage.getItem('mk_votes') || '{}'); if (v.d === today()) voted = v.m || {}; } catch {}
-const saveVotes = () => { try { localStorage.setItem('mk_votes', JSON.stringify({ d: today(), m: voted })); } catch {} };
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
-const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const hm = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+let favs = {}; try { favs = JSON.parse(localStorage.getItem('mk_favs') || '{}'); } catch {}
+const saveVotes = () => { try { localStorage.setItem('mk_votes', JSON.stringify({ d: today(), m: voted })); localStorage.setItem('mk_favs', JSON.stringify(favs)); } catch {} };
 
-// --- Өтмөктөр ---
-document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 's-' + b.dataset.t));
-  if (b.dataset.t === 'lib' && !libLoaded) loadLib();
-});
+const au = $('au');
+let air = [], lib = [], cur = null, mode = 'live', liveOn = false, extLive = false, playLogged = false, filter = 'all';
 
-// --- Баа берүү ---
+// ---- Баа берүү ----
 async function vote(song, v) {
   if (!song || !song.song_key) return;
   if (voted[song.song_key]) return toast('Бул ырга бүгүн баа бердиңиз 🙂');
-  voted[song.song_key] = v; saveVotes(); renderAll();
+  voted[song.song_key] = v; if (v > 0) favs[song.song_key] = 1; saveVotes(); render();
   try {
     const r = await fetch(SB + '/rest/v1/lis_votes', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ song_key: song.song_key, title: song.title, artist: song.artist, v, device }) });
     if (r.ok) toast(v > 0 ? '👍 Рахмат! Бул ыр эфирден көбүрөөк чыгат' : '👎 Рахмат, эске алабыз');
     else if (r.status === 409) toast('Бул ырга бүгүн баа бердиңиз 🙂');
     else throw new Error(r.status);
-  } catch { delete voted[song.song_key]; saveVotes(); renderAll(); toast('Интернет байланышын текшериңиз'); }
+  } catch { delete voted[song.song_key]; saveVotes(); render(); toast('Интернет байланышын текшериңиз'); }
 }
+const target = () => (mode === 'song' ? cur : liveSong());
+$('vUp').onclick = () => vote(target(), 1);
+$('vDown').onclick = () => vote(target(), -1);
 
-// --- Эфир ---
-let air = [], liveOn = false, extLive = false;
+// ---- Эфир ----
 async function loadAir() {
-  try {
-    const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=15', { headers: H });
-    if (r.ok) { air = await r.json(); renderAll(); }
-  } catch {}
+  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); render(); } } catch {}
 }
-function current() {
-  const now = Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0);
-  return air.find((x) => new Date(x.started_at).getTime() <= now) || null;
-}
-function renderAll() {
-  const c = current();
-  $('nowT').textContent = c ? c.title : 'Эфирде азыр ыр жок';
-  $('nowA').textContent = c ? c.artist : '';
-  const st = c && voted[c.song_key];
-  $('vUp').disabled = $('vDown').disabled = !c || (!!st);
-  $('vUp').classList.toggle('done', st === 1); $('vDown').classList.toggle('done', st === -1);
-  const rest = air.filter((x) => x !== c).slice(0, 10);
-  $('recent').innerHTML = rest.length ? rest.map((x, i) => {
-    const s = voted[x.song_key];
-    return `<div class="row"><div class="tm">${hm(x.started_at)}</div><div class="tx"><div class="tt">${esc(x.title)}</div><div class="aa">${esc(x.artist)}</div></div>
-      <button class="ib g ${s === 1 ? 'on' : ''}" data-r="${i}" data-v="1" ${s ? 'disabled' : ''}>👍</button><button class="ib ${s === -1 ? 'on' : ''}" data-r="${i}" data-v="-1" ${s ? 'disabled' : ''}>👎</button></div>`;
-  }).join('') : '<div class="empty">Азырынча тизме бош.</div>';
-  $('recent').onclick = (e) => { const b = e.target.closest('button[data-r]'); if (b) vote(rest[+b.dataset.r], +b.dataset.v); };
-  if (cur) $('plUp').classList.toggle('on', voted[cur.song_key] === 1);
-}
-$('vUp').onclick = () => vote(current(), 1);
-$('vDown').onclick = () => vote(current(), -1);
+function liveSong() { const now = Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0); return air.find((x) => new Date(x.started_at).getTime() <= now) || null; }
 
-// --- Түз эфирди угуу ---
-const au = $('au');
-$('liveBtn').onclick = async () => {
-  if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; $('liveBtn').textContent = '▶ Түз эфирди угуу'; $('disc').classList.remove('spin'); renderAll(); return; }
-  stopSong();
-  // 1) Баракчанын ичинде ойнотууга аракет (https болсо иштейт)
-  try { au.src = STREAMS[0]; await Promise.race([au.play(), new Promise((_, j) => setTimeout(() => j(new Error('t')), 2500))]); liveOn = true; }
+// ---- Радио ----
+$('vol').oninput = () => { au.volume = $('vol').value / 100; $('volTxt').textContent = $('vol').value + '%'; };
+$('radioBtn').onclick = async () => {
+  if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; render(); return; }
+  stopSong(); mode = 'live';
+  try { au.src = STREAMS[0]; await Promise.race([au.play(), new Promise((_, j) => setTimeout(() => j(0), 2500))]); liveOn = true; }
   catch { au.pause(); au.removeAttribute('src'); }
-  if (liveOn) { $('liveBtn').textContent = '⏸ Токтотуу'; $('disc').classList.add('spin'); $('liveNote').textContent = 'Түз эфир угулууда. Ырлар бир аз кечигип көрүнөт.'; renderAll(); return; }
-  // 2) Болбосо — радионун өз шилтемесин жаңы өтмөктө ачабыз; угарман ушул баракчага кайтып баа берет
-  window.open(STREAMS[1], '_blank');
-  extLive = true; renderAll();
-  $('liveNote').innerHTML = 'Эфир жаңы өтмөктө ачылды 🎧<br>Ушул баракчага кайтып, ырларга баа бере бериңиз.';
+  if (!liveOn) { window.open(STREAMS[1], '_blank'); extLive = true; $('radioNote').textContent = 'Эфир жаңы өтмөктө ачылды 🎧 Ушул баракчага кайтып, ырларга баа бере бериңиз.'; }
+  render();
 };
 
-// --- Ырлар базасы ---
-let lib = [], libLoaded = false, cur = null, playLogged = false;
+// ---- Ырлар базасы ----
 async function loadLib() {
-  libLoaded = true;
-  try {
-    const r = await fetch(SB + '/rest/v1/lis_songs?select=path,song_key,title,artist,dur&order=artist.asc,title.asc&limit=10000', { headers: H });
-    lib = r.ok ? await r.json() : []; renderLib();
-  } catch { $('lib').innerHTML = '<div class="empty">Интернет байланышын текшериңиз.</div>'; libLoaded = false; }
+  try { const r = await fetch(SB + '/rest/v1/lis_songs?select=path,song_key,title,artist,dur,added_at&order=artist.asc,title.asc&limit=10000', { headers: H }); lib = r.ok ? await r.json() : []; } catch { lib = []; }
+  $('libCount').textContent = lib.length + ' ыр'; renderLib();
+}
+function visible() {
+  const q = $('q').value.trim().toLowerCase();
+  let L = lib.filter((x) => !q || (x.title + ' ' + x.artist).toLowerCase().includes(q));
+  if (filter === 'fav') L = L.filter((x) => favs[x.song_key]);
+  if (filter === 'new') L = [...L].sort((a, b) => String(b.added_at).localeCompare(String(a.added_at))).slice(0, 50);
+  if (filter === 'hits') { const c = {}; air.forEach((x) => { c[x.song_key] = (c[x.song_key] || 0) + 1; }); L = L.filter((x) => c[x.song_key]).sort((a, b) => c[b.song_key] - c[a.song_key]); }
+  return L;
 }
 function renderLib() {
-  const q = $('q').value.trim().toLowerCase();
-  const list = lib.filter((x) => !q || (x.title + ' ' + x.artist).toLowerCase().includes(q)).slice(0, 300);
-  $('lib').innerHTML = list.length ? list.map((x) => `<div class="row" data-p="${esc(x.path)}"><button class="ib ${cur && cur.path === x.path ? 'on' : ''}">${cur && cur.path === x.path && !au.paused ? '⏸' : '▶'}</button><div class="tx"><div class="tt">${esc(x.title)}</div><div class="aa">${esc(x.artist)}</div></div><div class="tm">${fmt(x.dur)}</div></div>`).join('')
-    : `<div class="empty">${lib.length ? 'Табылган жок.' : 'Азырынча ырлар жүктөлө элек.'}</div>`;
+  const L = visible().slice(0, 300);
+  $('lib').innerHTML = L.length ? L.map((x) => { const on = cur && cur.path === x.path, pl = on && !au.paused;
+    return `<div class="trk ${on ? 'cur' : ''}" data-p="${esc(x.path)}"><div class="ico">${pl ? '🔊' : '♪'}</div><div class="grow"><div class="tt trunc">${esc(x.title)}</div><div class="aa trunc">${esc(x.artist)}</div></div><span class="mono">${fmt(x.dur)}</span><button class="btn pbtn">${pl ? '⏸' : '▶'}</button></div>`; }).join('')
+    : `<div class="empty">${lib.length ? (filter === 'fav' ? 'Жактырган ырларыңыз ушул жерге чогулат 👍' : 'Табылган жок.') : 'Азырынча ырлар жүктөлө элек.'}</div>`;
 }
 $('q').oninput = renderLib;
-$('lib').onclick = (e) => {
-  const row = e.target.closest('.row[data-p]'); if (!row) return;
-  const s = lib.find((x) => x.path === row.dataset.p); if (!s) return;
-  if (cur && cur.path === s.path) { au.paused ? au.play() : au.pause(); return; }
-  playSong(s);
-};
+$('chips').onclick = (e) => { const b = e.target.closest('button[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x === b)); renderLib(); };
+$('lib').onclick = (e) => { const row = e.target.closest('.trk[data-p]'); if (!row) return; const s = lib.find((x) => x.path === row.dataset.p); if (!s) return; if (cur && cur.path === s.path) { au.paused ? au.play() : au.pause(); return; } playSong(s); };
 function playSong(s) {
-  if (liveOn) $('liveBtn').click();
-  cur = s; playLogged = false;
+  if (liveOn) { au.pause(); liveOn = false; }
+  mode = 'song'; cur = s; playLogged = false;
   au.src = SB + '/storage/v1/object/public/lis-music/' + s.path;
   au.play().catch(() => toast('Ыр ачылган жок'));
-  $('plT').textContent = s.title; $('plA').textContent = s.artist; $('player').classList.add('on'); renderAll(); renderLib();
+  render(); renderLib();
 }
-function stopSong() { if (!cur) return; au.pause(); cur = null; $('player').classList.remove('on'); renderLib(); }
-$('plBtn').onclick = () => { if (!cur) return; au.paused ? au.play() : au.pause(); };
-$('plX').onclick = () => { stopSong(); au.removeAttribute('src'); };
-$('plUp').onclick = () => cur && vote(cur, 1);
-au.onplay = au.onpause = () => { $('plBtn').textContent = au.paused ? '▶' : '⏸'; if (cur) renderLib(); };
+function stopSong() { if (!cur) return; au.pause(); cur = null; mode = 'live'; renderLib(); }
+function step(d) { const L = visible(); if (!L.length) return; const i = cur ? L.findIndex((x) => x.path === cur.path) : -1; const n = L[(i + d + L.length) % L.length]; if (n) playSong(n); }
+$('bPrev').onclick = () => step(-1);
+$('bNext').onclick = () => step(1);
+$('bPlay').onclick = () => { if (mode === 'song' && cur) { au.paused ? au.play() : au.pause(); } else $('radioBtn').click(); };
+au.onplay = au.onpause = () => { render(); renderLib(); };
 au.ontimeupdate = () => {
-  if (!cur || !au.duration) return;
-  $('plBar').style.width = (au.currentTime / au.duration * 100) + '%';
+  if (mode !== 'song' || !cur || !au.duration) return;
   // 30 секунддан көп уккан болсо — «угулду» деп эсептелет
-  if (!playLogged && au.currentTime > 30) {
-    playLogged = true;
-    fetch(SB + '/rest/v1/lis_plays', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ song_key: cur.song_key, title: cur.title, artist: cur.artist, device }) }).catch(() => {});
-  }
+  if (!playLogged && au.currentTime > 30) { playLogged = true; fetch(SB + '/rest/v1/lis_plays', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ song_key: cur.song_key, title: cur.title, artist: cur.artist, device }) }).catch(() => {}); }
 };
-au.onended = () => { if (!cur) return; const i = lib.findIndex((x) => x.path === cur.path); const q = $('q').value.trim().toLowerCase(); const nxt = lib.slice(i + 1).find((x) => !q || (x.title + ' ' + x.artist).toLowerCase().includes(q)); nxt ? playSong(nxt) : stopSong(); };
+au.onended = () => { if (mode === 'song') step(1); };
 
-loadAir(); setInterval(loadAir, 10000); setInterval(renderAll, 3000);
+// ---- Экранды жаңылоо ----
+function render() {
+  $('clock').textContent = hm(new Date());
+  const live = liveSong();
+  $('radioNow').textContent = live ? (live.artist ? live.artist + ' — ' : '') + live.title : 'Миң Кыял FM';
+  $('radioBtn').classList.toggle('on', liveOn); $('radioTxt').textContent = liveOn ? 'Тыным' : 'Радио угуу';
+  let s, pos = 0, dur = 0, playing = false;
+  if (mode === 'song' && cur) {
+    s = cur; pos = au.currentTime || 0; dur = au.duration || cur.dur || 0; playing = !au.paused;
+    $('plKick').textContent = 'Азыр ойноп жатат'; $('plChip1').textContent = 'Базадан'; $('plChip2').textContent = playing ? 'Ойноп жатат' : 'Тыным'; $('plChip2').className = 'chip ' + (playing ? 'g' : '');
+  } else {
+    s = live; playing = liveOn;
+    if (s) { dur = s.dur || 0; pos = (Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0) - new Date(s.started_at).getTime()) / 1000; if (dur) pos = Math.min(dur, pos); }
+    $('plKick').textContent = 'Эфирде азыр'; $('plChip1').textContent = 'Түз эфир'; $('plChip2').textContent = 'Эфирде'; $('plChip2').className = 'chip r';
+  }
+  $('plT').textContent = s ? s.title : 'Эфирде азыр ыр жок'; $('plA').textContent = s ? s.artist : '';
+  $('plPos').textContent = fmt(pos); $('plDur').textContent = fmt(dur); $('plLeft').textContent = '-' + fmt(dur - pos);
+  $('plBar').style.width = dur ? Math.min(100, pos / dur * 100) + '%' : '0';
+  $('bPlay').textContent = playing ? '⏸' : '▶'; $('cover').classList.toggle('spin', playing);
+  const st = s && voted[s.song_key];
+  $('vUp').disabled = $('vDown').disabled = !s || !!st;
+  $('vUp').classList.toggle('done', st === 1); $('vUp').textContent = st === 1 ? '✓ Жакты' : '👍 Жакты';
+  $('vDown').classList.toggle('done', st === -1);
+  if (mode === 'song' && cur) { const L = visible(); const i = L.findIndex((x) => x.path === cur.path); const n = L.length ? L[(i + 1) % L.length] : null; $('nxK').textContent = 'Кийинки'; $('nxT').textContent = n ? (n.artist ? n.artist + ' — ' : '') + n.title : '—'; $('nxD').textContent = n ? fmt(n.dur) : ''; }
+  else { const p = live ? air[air.indexOf(live) + 1] : null; $('nxK').textContent = 'Мурунку'; $('nxT').textContent = p ? (p.artist ? p.artist + ' — ' : '') + p.title : '—'; $('nxD').textContent = p ? hm(new Date(p.started_at)) : ''; }
+}
+
+// ---- Төмөнкү меню ----
+document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
+  document.querySelectorAll('nav.tab button').forEach((x) => x.classList.toggle('on', x === b));
+  $(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (b.dataset.go === 's-search') setTimeout(() => $('q').focus(), 450);
+}; });
+
+loadAir(); loadLib(); setInterval(loadAir, 10000); setInterval(render, 1000);
 </script>
 </body>
 </html>
