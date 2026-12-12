@@ -1,0 +1,12 @@
+{
+  "name": "Миң Кыял FM — угарман",
+  "short_name": "Миң Кыял FM",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B132B",
+  "theme_color": "#0B132B",
+  "icons": [
+    { "src": "../icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
