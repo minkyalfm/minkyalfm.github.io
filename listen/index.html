@@ -161,7 +161,7 @@
 </div>
 <audio id="au" preload="none" controlsList="nodownload"></audio>
 <div class="toast" id="toast"></div>
-<div class="recbar" id="callBar" style="background:#16A34A;box-shadow:0 8px 24px rgba(22,163,74,.45);white-space:normal;max-width:92vw;text-align:center"><i></i><span id="callSt">Туташууда…</span> <span class="mono" id="callT"></span></div>
+<div class="recbar" id="callBar" style="background:#16A34A;box-shadow:0 8px 24px rgba(22,163,74,.45);white-space:normal;max-width:92vw;text-align:center"><i></i><span id="callSt">Туташууда…</span> <span class="mono" id="callT"></span><button id="spkBtn" style="border:0;background:#fff;color:#16A34A;font:inherit;font-weight:800;font-size:12px;padding:6px 10px;border-radius:999px;margin-left:6px">🔊 Катуу</button></div>
 <audio id="callAudio" autoplay playsinline></audio>
 <div class="recbar" id="recBar"><i></i><span class="mono" id="recT">0:00</span> · коё берсеңиз — жөнөтүлөт</div>
 
@@ -391,7 +391,7 @@ async function callStart() {
   c.pc.ontrack = (e) => {
     const a = $('callAudio'); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
     // Студиянын үнү катуу сүйлөткүчтөн, катуураак (Samsung'да да угулсун)
-    try { c.ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = c.ctx.createMediaStreamSource(e.streams[0]); const cmp = c.ctx.createDynamicsCompressor(); cmp.threshold.value = -30; cmp.ratio.value = 6; const g = c.ctx.createGain(); g.gain.value = 4; src.connect(cmp); cmp.connect(g); g.connect(c.ctx.destination); c.ctx.resume(); }
+    try { c.ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = c.ctx.createMediaStreamSource(e.streams[0]); const cmp = c.ctx.createDynamicsCompressor(); cmp.threshold.value = -30; cmp.ratio.value = 6; c.g = c.ctx.createGain(); c.g.gain.value = spkOn ? 4 : 0; src.connect(cmp); cmp.connect(c.g); c.g.connect(c.ctx.destination); c.ctx.resume(); a.muted = spkOn; }
     catch { a.muted = false; }
   };
   c.pc.onicecandidate = (e) => { if (e.candidate && c.sig) c.sig.send('CANDIDATE', STUDIO_ID, { callId: c.callId, c: e.candidate }); };
@@ -433,6 +433,13 @@ function callEnd(msg, fromStudio) {
   callUi(false); if (msg) toast(msg);
 }
 $('callBtn').onclick = () => { if (cl) callEnd('Чалуу бүттү. Рахмат! 🙏'); else callStart(); };
+// 🔊 Катуу сүйлөткүч ⇄ 🔈 Кулакка: катуу — Web Audio аркылуу 4 эсе; кулакка — кадимки акырын үн
+let spkOn = true;
+$('spkBtn').onclick = (e) => {
+  e.stopPropagation(); spkOn = !spkOn;
+  $('spkBtn').textContent = spkOn ? '🔊 Катуу' : '🔈 Кулакка';
+  if (cl) { if (cl.g) cl.g.gain.value = spkOn ? 4 : 0; $('callAudio').muted = spkOn; if (!spkOn) $('callAudio').play().catch(() => {}); }
+};
 window.addEventListener('pagehide', () => { if (cl) callEnd(); });
 // ---- Үнкат жана кат: алып баруучуга салам, ыр суроо, пикир ----
 // ҮнКат — WhatsApp'тагыдай: басып туруп сүйлөйт, коё бергенде өзү жөнөтүлөт (60 сек чейин)
