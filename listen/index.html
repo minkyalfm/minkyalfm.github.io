@@ -409,7 +409,7 @@ async function callSignal(c, m) {
   const p = m.payload || {};
   if (m.type === 'EXPIRE') { if (!c.answered) callUi(true, 'Студия азыр байланышта эмес…'); return; }
   if (p.callId && p.callId !== c.callId) return;
-  if (m.type === 'OFFER' && p.k === 'ringing') { if (!c.rang && !c.answered) { c.rang = true; callUi(true, '📞 Студияда коңгуроо… DJ кабыл алганча күтүңүз'); } return; }
+  if (m.type === 'OFFER' && p.k === 'ringing') { if (!c.rang && !c.answered) { c.rang = true; callUi(true, '⏳ Күтө туруңуз...'); } return; }
   if (m.type === 'ANSWER' && p.sdp) {
     c.answered = true; clearInterval(c.knockT);
     await c.pc.setRemoteDescription({ type: 'answer', sdp: TmcCall.hiQualitySdp(p.sdp) }); TmcCall.boostSenders(c.pc);
