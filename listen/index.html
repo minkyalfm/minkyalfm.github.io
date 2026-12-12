@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon.png">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script src="../call/tmc-call.js?v=6"></script>
 <style>
   /* Дизайн: Google Stitch «Миң Кыял FM — Смартфон плеер» (Apple iOS стили) */
   :root { --bg:#F2F2F7; --card:#FFFFFF; --fill:#E5E5EA; --soft:#EFEFF4; --ink:#1C1C1E; --muted:#636366; --blue:#0062CC; --red:#E11D48; --green:#15803D; --amber:#B45309; }
@@ -129,7 +130,7 @@
         <div class="row" style="gap:6px"><button class="btn like" id="vUp" title="Жакты">👍</button><button class="btn dis" id="vDown" title="Жакпады">👎</button></div>
       </div>
       <div class="acts">
-        <a class="btn act" id="callBtn" style="background:#16A34A"><span class="ai">📞</span>Эфирге чал!</a>
+        <button class="btn act" id="callBtn" style="background:#16A34A"><span class="ai" id="callIco">📞</span><span id="callTxt">Эфирге чал!</span></button>
         <button class="btn act" id="vmBtn" style="background:#E11D48;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><span class="ai">🎙</span><span id="vmTxt">ҮнКат</span></button>
         <button class="btn act" id="msgBtn" style="background:#0062CC;border:0"><span class="ai">✉️</span>Кат жаз</button>
       </div>
@@ -160,6 +161,8 @@
 </div>
 <audio id="au" preload="none" controlsList="nodownload"></audio>
 <div class="toast" id="toast"></div>
+<div class="recbar" id="callBar" style="background:#16A34A;box-shadow:0 8px 24px rgba(22,163,74,.45);white-space:normal;max-width:92vw;text-align:center"><i></i><span id="callSt">Туташууда…</span> <span class="mono" id="callT"></span></div>
+<audio id="callAudio" autoplay playsinline></audio>
 <div class="recbar" id="recBar"><i></i><span class="mono" id="recT">0:00</span> · коё берсеңиз — жөнөтүлөт</div>
 
 <script>
@@ -367,11 +370,70 @@ function renderAirBar() {
 }
 // ---- Эфирге чалуу: угарман алып баруучу менен кечиктирбей (WebRTC, < 1 сек) сүйлөшөт ----
 const STUDIO_ID = 'tmc-s-wftieht8dsxo';
-$('callBtn').href = '../call/?s=' + encodeURIComponent(STUDIO_ID) + '&r=' + encodeURIComponent('Миң Кыял FM');
-$('callBtn').onclick = () => {
-  // Түз эфир кечигип келет — чалуу учурунда аны өчүрөбүз, болбосо угарман өз үнүн кечигип угуп, жаңырык пайда болот
+// Эфирге чалуу ушул баскыч менен: басса — чалат, кайра басса — бүтөт (WebRTC, < 1 сек кечигүү)
+let cl = null; // { pc, sig, stream, callId, answered, rang, knockT, t0, timer, ctx }
+function callUi(on, st) {
+  $('callBtn').style.background = on ? '#E11D48' : '#16A34A';
+  $('callIco').textContent = on ? '📵' : '📞'; $('callTxt').textContent = on ? 'Бүтүрүү' : 'Эфирге чал!';
+  $('callBar').classList.toggle('on', on); if (st) $('callSt').textContent = st;
+}
+async function callStart() {
   if (liveOn) $('radioBtn').click(); else if (!au.paused) au.pause();
-};
+  let name = ''; try { name = localStorage.getItem('tmcName') || ''; } catch {}
+  const c = cl = { answered: false, rang: false, callId: TmcCall.randomId('c', 8), t0: 0 };
+  callUi(true, 'Микрофонго уруксат…'); $('callT').textContent = '';
+  try { c.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  catch { callEnd('Микрофонго уруксат берилген жок'); return; }
+  if (cl !== c) return;
+  try { if ('wakeLock' in navigator) c.wake = await navigator.wakeLock.request('screen'); } catch {}
+  c.pc = new RTCPeerConnection({ iceServers: TmcCall.ICE });
+  c.stream.getTracks().forEach((t) => c.pc.addTrack(t, c.stream));
+  c.pc.ontrack = (e) => {
+    const a = $('callAudio'); a.srcObject = e.streams[0]; a.muted = true; a.play().catch(() => {});
+    // Студиянын үнү катуу сүйлөткүчтөн, катуураак (Samsung'да да угулсун)
+    try { c.ctx = new (window.AudioContext || window.webkitAudioContext)(); const src = c.ctx.createMediaStreamSource(e.streams[0]); const cmp = c.ctx.createDynamicsCompressor(); cmp.threshold.value = -30; cmp.ratio.value = 6; const g = c.ctx.createGain(); g.gain.value = 4; src.connect(cmp); cmp.connect(g); g.connect(c.ctx.destination); c.ctx.resume(); }
+    catch { a.muted = false; }
+  };
+  c.pc.onicecandidate = (e) => { if (e.candidate && c.sig) c.sig.send('CANDIDATE', STUDIO_ID, { callId: c.callId, c: e.candidate }); };
+  c.pc.onconnectionstatechange = () => { if (c.pc.connectionState === 'failed') callEnd('Байланыш үзүлдү — интернетти текшерип, кайра чалыңыз'); };
+  c.sig = new TmcCall.Signal(TmcCall.randomId('tmc-g-', 12), (m) => callSignal(c, m));
+  callUi(true, '📡 Студияга туташууда…');
+  const offer = await c.pc.createOffer(); offer.sdp = TmcCall.hiQualitySdp(offer.sdp); await c.pc.setLocalDescription(offer);
+  await new Promise((res) => { if (c.pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 3000); c.pc.addEventListener('icegatheringstatechange', () => { if (c.pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
+  if (cl !== c) return;
+  const knock = () => c.sig.send('OFFER', STUDIO_ID, { k: 'knock', callId: c.callId, name: name || 'Угарман (тиркеме)', video: false, sdp: c.pc.localDescription.sdp });
+  knock(); c.knockT = setInterval(() => { if (!c.answered) knock(); }, 4000);
+}
+async function callSignal(c, m) {
+  if (cl !== c) return;
+  const p = m.payload || {};
+  if (m.type === 'EXPIRE') { if (!c.answered) callUi(true, 'Студия азыр байланышта эмес…'); return; }
+  if (p.callId && p.callId !== c.callId) return;
+  if (m.type === 'OFFER' && p.k === 'ringing') { if (!c.rang && !c.answered) { c.rang = true; callUi(true, '📞 Студияда коңгуроо… DJ кабыл алганча күтүңүз'); } return; }
+  if (m.type === 'ANSWER' && p.sdp) {
+    c.answered = true; clearInterval(c.knockT);
+    await c.pc.setRemoteDescription({ type: 'answer', sdp: TmcCall.hiQualitySdp(p.sdp) }); TmcCall.boostSenders(c.pc);
+    c.t0 = Date.now(); c.timer = setInterval(() => { $('callT').textContent = fmt((Date.now() - c.t0) / 1000); }, 500);
+    callUi(true, '🎧 DJ сиз менен сүйлөшүп жатат');
+  } else if (m.type === 'CANDIDATE' && p.c) { try { await c.pc.addIceCandidate(p.c); } catch {} }
+  else if (m.type === 'OFFER' && p.k === 'state') {
+    if (p.st === 'air') callUi(true, '🔴 СИЗ ЭФИРДЕСИЗ'); else if (p.st === 'screen') callUi(true, '🎧 DJ сиз менен сүйлөшүп жатат'); else if (p.st === 'wait') callUi(true, '⏳ Күтүңүз, DJ жакында кошулат');
+  } else if (m.type === 'OFFER' && (p.k === 'hang' || p.k === 'reject')) callEnd(p.k === 'reject' ? 'DJ азыр кабыл ала албайт, кийинчерээк чалыңыз' : 'Чалуу бүттү. Рахмат! 🙏', true);
+}
+function callEnd(msg, fromStudio) {
+  const c = cl; cl = null;
+  if (c) {
+    clearInterval(c.knockT); clearInterval(c.timer);
+    try { if (!fromStudio && c.sig) c.sig.send('OFFER', STUDIO_ID, { k: 'hang', callId: c.callId }); } catch {}
+    try { c.pc && c.pc.close(); } catch {}
+    if (c.stream) c.stream.getTracks().forEach((t) => t.stop());
+    try { c.ctx && c.ctx.close(); } catch {} try { c.wake && c.wake.release(); } catch {}
+    setTimeout(() => { try { c.sig && c.sig.close(); } catch {} }, 500);
+  }
+  callUi(false); if (msg) toast(msg);
+}
+$('callBtn').onclick = () => { if (cl) callEnd('Чалуу бүттү. Рахмат! 🙏'); else callStart(); };
+window.addEventListener('pagehide', () => { if (cl) callEnd(); });
 // ---- Үнкат жана кат: алып баруучуга салам, ыр суроо, пикир ----
 // ҮнКат — WhatsApp'тагыдай: басып туруп сүйлөйт, коё бергенде өзү жөнөтүлөт (60 сек чейин)
 const INBOX_BUCKET = 'kuttuktoo';
