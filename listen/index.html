@@ -374,7 +374,7 @@ const STUDIO_ID = 'tmc-s-wftieht8dsxo';
 let cl = null; // { pc, sig, stream, callId, answered, rang, knockT, t0, timer, ctx }
 function callUi(on, st) {
   $('callBtn').style.background = on ? '#E11D48' : '#16A34A';
-  $('callIco').textContent = on ? '📵' : '📞'; $('callTxt').textContent = on ? 'Бүтүрүү' : 'Эфирге чал!';
+  $('callIco').textContent = on ? '📵' : '📞'; $('callTxt').textContent = on ? 'Өчүр' : 'Эфирге чал!';
   $('callBar').classList.toggle('on', on); if (st) $('callSt').textContent = st;
 }
 async function callStart() {
@@ -414,10 +414,10 @@ async function callSignal(c, m) {
     c.answered = true; clearInterval(c.knockT);
     await c.pc.setRemoteDescription({ type: 'answer', sdp: TmcCall.hiQualitySdp(p.sdp) }); TmcCall.boostSenders(c.pc);
     c.t0 = Date.now(); c.timer = setInterval(() => { $('callT').textContent = fmt((Date.now() - c.t0) / 1000); }, 500);
-    callUi(true, '🎧 DJ сиз менен сүйлөшүп жатат');
+    callUi(true, '🎧 Кулак сизде...');
   } else if (m.type === 'CANDIDATE' && p.c) { try { await c.pc.addIceCandidate(p.c); } catch {} }
   else if (m.type === 'OFFER' && p.k === 'state') {
-    if (p.st === 'air') callUi(true, '🔴 СИЗ ЭФИРДЕСИЗ'); else if (p.st === 'screen') callUi(true, '🎧 DJ сиз менен сүйлөшүп жатат'); else if (p.st === 'wait') callUi(true, '⏳ Күтүңүз, DJ жакында кошулат');
+    if (p.st === 'air') callUi(true, '🔴 СИЗ ЭФИРДЕСИЗ'); else if (p.st === 'screen') callUi(true, '🎧 Кулак сизде...'); else if (p.st === 'wait') callUi(true, '⏳ Күтүңүз, DJ жакында кошулат');
   } else if (m.type === 'OFFER' && (p.k === 'hang' || p.k === 'reject')) callEnd(p.k === 'reject' ? 'DJ азыр кабыл ала албайт, кийинчерээк чалыңыз' : 'Чалуу бүттү. Рахмат! 🙏', true);
 }
 function callEnd(msg, fromStudio) {
