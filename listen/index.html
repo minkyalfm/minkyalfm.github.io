@@ -301,7 +301,7 @@ function render() {
     if (s) { dur = s.dur || 0; pos = (Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0) - new Date(s.started_at).getTime()) / 1000; if (dur) pos = Math.min(dur, pos); }
     $('plKick').textContent = 'Эфирде азыр'; $('plChip1').textContent = 'Түз эфир'; $('plChip2').textContent = 'Эфирде'; $('plChip2').className = 'chip r';
   }
-  if (isId(s)) { $('plT').textContent = 'Миң Кыял FM'; $('plA').textContent = '📻 Кыялдар орундалат!'; }
+  if (isId(s)) { $('plT').textContent = s.title || 'Миң Кыял FM'; $('plA').textContent = '📻 Миң Кыял FM'; }
   else { $('plT').textContent = s ? s.title : 'Эфирде азыр ыр жок'; $('plA').textContent = s ? s.artist : ''; }
   $('plPos').textContent = fmt(pos); $('plDur').textContent = fmt(dur); $('plLeft').textContent = '-' + fmt(dur - pos);
   $('plBar').style.width = dur ? Math.min(100, pos / dur * 100) + '%' : '0';
@@ -319,7 +319,7 @@ $('airBarBtn').onclick = () => { stopSong(); au.removeAttribute('src'); $('radio
 function renderAirBar() {
   const live = liveSong(), show = mode === 'song' && !!cur && !!live;
   $('airBar').classList.toggle('on', show);
-  if (show) $('airBarT').textContent = isId(live) ? 'Миң Кыял FM' : (live.artist ? live.artist + ' — ' : '') + live.title;
+  if (show) $('airBarT').textContent = isId(live) ? (live.title || 'Миң Кыял FM') : (live.artist ? live.artist + ' — ' : '') + live.title;
 }
 // ---- Төмөнкү меню ----
 document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
@@ -328,7 +328,7 @@ document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
   if (b.dataset.go === 's-search') setTimeout(() => $('q').focus(), 450);
 }; });
 
-loadAir(); loadLib(); setInterval(loadAir, 5000); setInterval(() => { syncTick(); render(); renderAirBar(); }, 1000);
+loadAir(); loadLib(); setInterval(loadAir, 2000); setInterval(() => { syncTick(); render(); renderAirBar(); }, 1000);
 </script>
 </body>
 </html>
