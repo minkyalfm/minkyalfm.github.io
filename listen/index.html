@@ -182,16 +182,18 @@ $('vDown').onclick = () => vote(target(), -1);
 
 // ---- Эфир ----
 async function loadAir() {
-  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); syncTick(); render(); } } catch {}
+  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur,art&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); syncTick(); render(); } } catch {}
 }
 const songUrl = (s) => SB + '/storage/v1/object/public/' + (s.up ? 'lis-uploads/' : 'lis-music/') + s.path;
-let syncPath = '', lastNote = '';
+let syncPath = '', lastNote = '', libAt = 0;
 const note = (t) => { if (t !== lastNote) { lastNote = t; toast(t); } };
 function syncTick() {
   if (!liveOn) return;
   const live = liveSong();
-  const s = live && lib.find((x) => x.song_key === live.song_key);
-  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } note(live ? '«' + live.title + '» азырынча базада жок — кийинки ырды күтүңүз' : 'Эфирде азыр ыр жок'); return; }
+  const s = live && ((live.art && lib.find((x) => x.path === live.art)) || lib.find((x) => x.song_key === live.song_key));
+  // Эфирдеги ыр базада жок болсо — TMC аны ошол замат жүктөп жатат; тизмени кайра сурайбыз
+  if (!s && live && Date.now() - libAt > 8000) { libAt = Date.now(); loadLib(); }
+  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } note(live ? '«' + live.title + '» даярдалып жатат, бир аз күтүңүз…' : 'Эфирде азыр ыр жок'); return; }
   const at = Math.max(0, (Date.now() - new Date(live.started_at).getTime()) / 1000);
   if (syncPath !== s.path) {
     syncPath = s.path; au.src = songUrl(s);
