@@ -87,17 +87,8 @@
   </header>
 
   <main>
-    <!-- Радио угуу -->
-    <section class="card" id="s-radio">
-      <div class="row">
-        <span class="dot" style="background:var(--red);width:10px;height:10px"></span>
-        <div class="grow"><div class="kicker" style="color:var(--red)">Түз эфир • 103.7 FM</div><div class="trunc" style="font-weight:700" id="radioNow">Миң Кыял FM</div></div>
-        <button class="btn radio-btn" id="radioBtn">📻 <span id="radioTxt">Эфир менен угуу</span></button>
-      </div>
-      <div class="vol">🔈<input type="range" id="vol" min="0" max="100" value="80">🔊<span class="mono" id="volTxt" style="font-size:11px;width:32px;text-align:right">80%</span></div>
-      <div class="note" id="radioNote">«Эфир менен угуу» басылса, радиодо эмне ойноп жатса, ошол ыр телефонуңузда да ойнойт. Уккуңуз келбесе — төмөндөн каалаган ырды тандаңыз.</div>
-    </section>
-
+    <!-- Радио бөлүгү алынды; «Эфир менен угуу» плеердин ▶ баскычында -->
+    <div style="display:none"><span id="radioNow"></span><button id="radioBtn"><span id="radioTxt"></span></button><input type="range" id="vol" value="80"><span id="volTxt"></span><div id="radioNote"></div></div>
     <!-- Плеер -->
     <section class="card big" id="s-player">
       <div class="row" style="justify-content:space-between">
@@ -136,7 +127,6 @@
   </main>
 
   <nav class="tab">
-    <button data-go="s-radio"><i>📻</i>Радио</button>
     <button data-go="s-player" class="on"><i>▶️</i>Плеер</button>
     <button data-go="s-search"><i>🔍</i>Издөө</button>
   </nav>
@@ -185,18 +175,19 @@ async function loadAir() {
   try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); syncTick(); render(); } } catch {}
 }
 const songUrl = (s) => SB + '/storage/v1/object/public/' + (s.up ? 'lis-uploads/' : 'lis-music/') + s.path;
-let syncPath = '';
+let syncPath = '', lastNote = '';
+const note = (t) => { if (t !== lastNote) { lastNote = t; toast(t); } };
 function syncTick() {
   if (!liveOn) return;
   const live = liveSong();
   const s = live && lib.find((x) => x.song_key === live.song_key);
-  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } $('radioNote').textContent = live ? '📻 Эфирде: ' + live.title + ' — бул ыр азырынча базада жок. Кийинки ырды күтүңүз же төмөндөн ыр тандаңыз.' : 'Эфирде азыр ыр жок.'; return; }
+  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } note(live ? '«' + live.title + '» азырынча базада жок — кийинки ырды күтүңүз' : 'Эфирде азыр ыр жок'); return; }
   const at = Math.max(0, (Date.now() - new Date(live.started_at).getTime()) / 1000);
   if (syncPath !== s.path) {
     syncPath = s.path; au.src = songUrl(s);
     au.onloadedmetadata = () => { if (liveOn && syncPath === s.path) { try { au.currentTime = Math.min(at + 0.5, (au.duration || 1e9) - 1); } catch {} } };
     au.play().catch(() => {});
-    $('radioNote').textContent = '📻 Эфир менен бирге угуп жатасыз. Ыр алмашканда телефон да өзү алмаштырат.';
+    note('📻 Эфир менен бирге угуп жатасыз');
   }
 }
 function liveSong() { const now = Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0); return air.find((x) => new Date(x.started_at).getTime() <= now) || null; }
@@ -204,7 +195,7 @@ function liveSong() { const now = Date.now() - (liveOn || extLive ? LIVE_DELAY *
 // ---- Радио ----
 $('vol').oninput = () => { au.volume = $('vol').value / 100; $('volTxt').textContent = $('vol').value + '%'; };
 $('radioBtn').onclick = () => {
-  if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; syncPath = ''; render(); return; }
+  if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; syncPath = ''; lastNote = ''; render(); return; }
   stopSong(); mode = 'live'; liveOn = true; syncPath = ''; syncTick(); render();
 };
 
