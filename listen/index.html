@@ -176,13 +176,16 @@ async function vote(song, v) {
     else throw new Error(r.status);
   } catch { delete voted[song.song_key]; saveVotes(); render(); toast('Интернет байланышын текшериңиз'); }
 }
-const target = () => (mode === 'song' ? cur : liveSong());
+// Жингл/лайнер/жарнама (song_key «~» менен башталат) — аты көрсөтүлбөйт, баа берилбейт
+const isId = (x) => !!x && String(x.song_key || '').startsWith('~');
+const lastSong = () => air.find((x) => !isId(x) && new Date(x.started_at).getTime() <= Date.now()) || null;
+const target = () => { const t = mode === 'song' ? cur : liveSong(); return isId(t) ? null : t; };
 $('vUp').onclick = () => vote(target(), 1);
 $('vDown').onclick = () => vote(target(), -1);
 
 // ---- Эфир ----
 async function loadAir() {
-  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur,art&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = (await r.json()).filter((x) => !x.dur || x.dur >= 75); syncTick(); render(); } } catch {}
+  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur,art&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); syncTick(); render(); } } catch {}
 }
 const songUrl = (s) => SB + '/storage/v1/object/public/' + (s.up ? 'lis-uploads/' : 'lis-music/') + s.path;
 let syncPath = '', lastNote = '', libAt = 0;
@@ -193,7 +196,7 @@ function syncTick() {
   const s = live && ((live.art && lib.find((x) => x.path === live.art)) || lib.find((x) => x.song_key === live.song_key));
   // Эфирдеги ыр базада жок болсо — TMC аны ошол замат жүктөп жатат; тизмени кайра сурайбыз
   if (!s && live && Date.now() - libAt > 8000) { libAt = Date.now(); loadLib(); }
-  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } note(live ? '«' + live.title + '» даярдалып жатат, бир аз күтүңүз…' : 'Эфирде азыр ыр жок'); return; }
+  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } note(live ? (isId(live) ? '📻 Миң Кыял FM' : '«' + live.title + '» даярдалып жатат, бир аз күтүңүз…') : 'Эфирде азыр ыр жок'); return; }
   const at = Math.max(0, (Date.now() - new Date(live.started_at).getTime()) / 1000);
   if (syncPath !== s.path) {
     syncPath = s.path; au.src = songUrl(s);
@@ -225,9 +228,9 @@ async function loadMine() {
 const norm = (t) => String(t || '').toLowerCase().replace(/[_\-–—.]+/g, ' ').replace(/\s+/g, ' ').trim();
 function visible() {
   const q = norm($('q').value);
-  if (q) { const w = q.split(' '); return lib.concat(mine).filter((x) => { const h = norm(x.title + ' ' + x.artist); return w.every((p) => h.includes(p)); }).slice(0, 60); }
+  if (q) { const w = q.split(' '); return lib.concat(mine).filter((x) => { if (isId(x)) return false; const h = norm(x.title + ' ' + x.artist); return w.every((p) => h.includes(p)); }).slice(0, 60); }
   if (filter === 'mine') return mine;
-  if (filter === 'hits') { const c = {}; air.forEach((x) => { c[x.song_key] = (c[x.song_key] || 0) + 1; }); return lib.filter((x) => c[x.song_key]).sort((a, b) => c[b.song_key] - c[a.song_key]).slice(0, 20); }
+  if (filter === 'hits') { const c = {}; air.forEach((x) => { if (!isId(x)) c[x.song_key] = (c[x.song_key] || 0) + 1; }); return lib.filter((x) => !isId(x) && c[x.song_key]).sort((a, b) => c[b.song_key] - c[a.song_key]).slice(0, 20); }
   return lib.concat(mine).filter((x) => favs[x.song_key]);
 }
 function renderLib() {
@@ -287,7 +290,7 @@ au.onended = () => { if (mode === 'song') step(1); };
 function render() {
   $('clock').textContent = hm(new Date());
   const live = liveSong();
-  $('radioNow').textContent = live ? (live.artist ? live.artist + ' — ' : '') + live.title : 'Миң Кыял FM';
+  $('radioNow').textContent = live && !isId(live) ? (live.artist ? live.artist + ' — ' : '') + live.title : 'Миң Кыял FM';
   $('radioBtn').classList.toggle('on', liveOn); $('radioTxt').textContent = liveOn ? 'Токтотуу' : 'Эфир менен угуу';
   let s, pos = 0, dur = 0, playing = false;
   if (mode === 'song' && cur) {
@@ -298,16 +301,17 @@ function render() {
     if (s) { dur = s.dur || 0; pos = (Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0) - new Date(s.started_at).getTime()) / 1000; if (dur) pos = Math.min(dur, pos); }
     $('plKick').textContent = 'Эфирде азыр'; $('plChip1').textContent = 'Түз эфир'; $('plChip2').textContent = 'Эфирде'; $('plChip2').className = 'chip r';
   }
-  $('plT').textContent = s ? s.title : 'Эфирде азыр ыр жок'; $('plA').textContent = s ? s.artist : '';
+  if (isId(s)) { $('plT').textContent = 'Миң Кыял FM'; $('plA').textContent = '📻 Кыялдар орундалат!'; }
+  else { $('plT').textContent = s ? s.title : 'Эфирде азыр ыр жок'; $('plA').textContent = s ? s.artist : ''; }
   $('plPos').textContent = fmt(pos); $('plDur').textContent = fmt(dur); $('plLeft').textContent = '-' + fmt(dur - pos);
   $('plBar').style.width = dur ? Math.min(100, pos / dur * 100) + '%' : '0';
   $('bPlay').textContent = playing ? '⏸' : '▶'; $('cover').classList.toggle('spin', playing);
   const st = s && voted[s.song_key];
-  $('vUp').disabled = $('vDown').disabled = !s || !!st;
+  $('vUp').disabled = $('vDown').disabled = !s || !!st || isId(s);
   $('vUp').classList.toggle('done', st === 1); $('vUp').textContent = st === 1 ? '✓ Жакты' : '👍 Жакты';
   $('vDown').classList.toggle('done', st === -1);
   if (mode === 'song' && cur) { const L = visible(); const i = L.findIndex((x) => x.path === cur.path); const n = L.length ? L[(i + 1) % L.length] : null; $('nxK').textContent = 'Кийинки'; $('nxT').textContent = n ? (n.artist ? n.artist + ' — ' : '') + n.title : '—'; $('nxD').textContent = n ? fmt(n.dur) : ''; }
-  else { const p = live ? air[air.indexOf(live) + 1] : null; $('nxK').textContent = 'Мурунку'; $('nxT').textContent = p ? (p.artist ? p.artist + ' — ' : '') + p.title : '—'; $('nxD').textContent = p ? hm(new Date(p.started_at)) : ''; }
+  else { const p = live ? air.slice(air.indexOf(live) + 1).find((x) => !isId(x)) : null; $('nxK').textContent = 'Мурунку'; $('nxT').textContent = p ? (p.artist ? p.artist + ' — ' : '') + p.title : '—'; $('nxD').textContent = p ? hm(new Date(p.started_at)) : ''; }
 }
 
 // ---- Угарман өз ырын угуп жатканда — эфирде эмне ырдап жатканын көрсөтүп, радиого чакырат ----
@@ -315,7 +319,7 @@ $('airBarBtn').onclick = () => { stopSong(); au.removeAttribute('src'); $('radio
 function renderAirBar() {
   const live = liveSong(), show = mode === 'song' && !!cur && !!live;
   $('airBar').classList.toggle('on', show);
-  if (show) $('airBarT').textContent = (live.artist ? live.artist + ' — ' : '') + live.title;
+  if (show) $('airBarT').textContent = isId(live) ? 'Миң Кыял FM' : (live.artist ? live.artist + ' — ' : '') + live.title;
 }
 // ---- Төмөнкү меню ----
 document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
