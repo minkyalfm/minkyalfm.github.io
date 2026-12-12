@@ -125,7 +125,7 @@ async function vote(song, v) {
 }
 
 // --- Эфир ---
-let air = [], liveOn = false;
+let air = [], liveOn = false, extLive = false;
 async function loadAir() {
   try {
     const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=15', { headers: H });
@@ -133,7 +133,7 @@ async function loadAir() {
   } catch {}
 }
 function current() {
-  const now = Date.now() - (liveOn ? LIVE_DELAY * 1000 : 0);
+  const now = Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0);
   return air.find((x) => new Date(x.started_at).getTime() <= now) || null;
 }
 function renderAll() {
@@ -160,11 +160,14 @@ const au = $('au');
 $('liveBtn').onclick = async () => {
   if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; $('liveBtn').textContent = '▶ Түз эфирди угуу'; $('disc').classList.remove('spin'); renderAll(); return; }
   stopSong();
-  for (const u of STREAMS) {
-    try { au.src = u; await au.play(); liveOn = true; break; } catch {}
-  }
-  if (liveOn) { $('liveBtn').textContent = '⏸ Токтотуу'; $('disc').classList.add('spin'); $('liveNote').textContent = 'Түз эфир угулууда. Ырлар бир аз кечигип көрүнөт.'; renderAll(); }
-  else $('liveNote').textContent = 'Түз эфир бул телефондо азырынча ачылбады — радиодон угуп, ушул жерден баа бериңиз.';
+  // 1) Баракчанын ичинде ойнотууга аракет (https болсо иштейт)
+  try { au.src = STREAMS[0]; await Promise.race([au.play(), new Promise((_, j) => setTimeout(() => j(new Error('t')), 2500))]); liveOn = true; }
+  catch { au.pause(); au.removeAttribute('src'); }
+  if (liveOn) { $('liveBtn').textContent = '⏸ Токтотуу'; $('disc').classList.add('spin'); $('liveNote').textContent = 'Түз эфир угулууда. Ырлар бир аз кечигип көрүнөт.'; renderAll(); return; }
+  // 2) Болбосо — радионун өз шилтемесин жаңы өтмөктө ачабыз; угарман ушул баракчага кайтып баа берет
+  window.open(STREAMS[1], '_blank');
+  extLive = true; renderAll();
+  $('liveNote').innerHTML = 'Эфир жаңы өтмөктө ачылды 🎧<br>Ушул баракчага кайтып, ырларга баа бере бериңиз.';
 };
 
 // --- Ырлар базасы ---
