@@ -89,6 +89,9 @@
   .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .act { flex-direction: column; gap: 4px; color: #fff; font-weight: 800; font-size: 13px; padding: 12px 4px; border-radius: 16px; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
   .act .ai { font-size: 24px; line-height: 1; }
+  .recbar { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #E11D48; color: #fff; border-radius: 999px; padding: 12px 20px; font-weight: 800; display: none; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(225,29,72,.45); z-index: 8; white-space: nowrap; }
+  .recbar.on { display: flex; } .recbar i { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: blink 1s infinite; }
+  #vmBtn.rec { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(225,29,72,.3); }
   audio { display: none; }
 </style>
 </head>
@@ -127,7 +130,7 @@
       </div>
       <div class="acts">
         <a class="btn act" id="callBtn" style="background:#16A34A"><span class="ai">📞</span>Эфирге чал!</a>
-        <a class="btn act" id="vmBtn" style="background:#E11D48"><span class="ai">🎙</span>ҮнКат</a>
+        <button class="btn act" id="vmBtn" style="background:#E11D48;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><span class="ai">🎙</span><span id="vmTxt">ҮнКат</span></button>
         <button class="btn act" id="msgBtn" style="background:#0062CC;border:0"><span class="ai">✉️</span>Кат жаз</button>
       </div>
       <div id="msgBox" style="display:none;margin-top:10px">
@@ -157,6 +160,7 @@
 </div>
 <audio id="au" preload="none" controlsList="nodownload"></audio>
 <div class="toast" id="toast"></div>
+<div class="recbar" id="recBar"><i></i><span class="mono" id="recT">0:00</span> · коё берсеңиз — жөнөтүлөт</div>
 
 <script>
 const SB = 'https://btqtlfopkcnmtkgdbcut.supabase.co', KEY = 'sb_publishable_5AyrQ2BwqoYZMtvtCdWgyQ_I2D7og0A';
@@ -366,7 +370,56 @@ $('callBtn').onclick = () => {
   if (liveOn) $('radioBtn').click(); else if (!au.paused) au.pause();
 };
 // ---- Үнкат жана кат: алып баруучуга салам, ыр суроо, пикир ----
-$('vmBtn').href = '../?s=' + encodeURIComponent(STUDIO_ID) + '&u=1&r=' + encodeURIComponent('Миң Кыял FM');
+// ҮнКат — WhatsApp'тагыдай: басып туруп сүйлөйт, коё бергенде өзү жөнөтүлөт (60 сек чейин)
+const INBOX_BUCKET = 'kuttuktoo';
+let micStream = null, rec = null, recChunks = [], recT0 = 0, recTimer = null, recWas = false;
+async function vmDown(e) {
+  e.preventDefault();
+  if (rec) return;
+  if (!micStream) {
+    try { micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch { return toast('Микрофонго уруксат бериңиз'); }
+    return toast('🎙 Даяр! Эми басып туруп сүйлөңүз');
+  }
+  recWas = !au.paused; if (recWas) au.pause();
+  const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
+  rec = new MediaRecorder(micStream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+  recChunks = []; rec.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
+  rec.onstop = vmSend; rec.start(250);
+  recT0 = Date.now(); $('vmBtn').classList.add('rec'); $('recBar').classList.add('on'); $('recT').textContent = '0:00';
+  recTimer = setInterval(() => { const sec = (Date.now() - recT0) / 1000; $('recT').textContent = fmt(sec); if (sec >= 60) vmUp(); }, 200);
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+function vmUp() {
+  if (!rec) return;
+  clearInterval(recTimer); $('vmBtn').classList.remove('rec'); $('recBar').classList.remove('on');
+  try { rec.stop(); } catch {}
+}
+async function vmSend() {
+  const r0 = rec; rec = null;
+  const dur = (Date.now() - recT0) / 1000;
+  if (recWas) au.play().catch(() => {});
+  if (dur < 1) return toast('Басып туруп сүйлөңүз, анан коё бериңиз');
+  const mime = (r0 && r0.mimeType) || 'audio/webm';
+  const blob = new Blob(recChunks, { type: mime });
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  let name = ''; try { name = localStorage.getItem('tmcName') || ''; } catch {}
+  const meta = { kind: 'salam', name: name || 'Угарман (тиркеме)', title: '💌 ҮнКат', mime, size: blob.size, dur, trimS: 0, trimE: dur, created: Date.now(), id };
+  const base = SB + '/storage/v1/object/' + INBOX_BUCKET + '/' + encodeURIComponent(STUDIO_ID) + '/' + id;
+  const ext = /mp4/.test(mime) ? '.m4a' : '.webm';
+  toast('📤 Жөнөтүлүүдө…');
+  try {
+    for (const [url, body, type] of [[base + ext, blob, mime], [base + '.json', new Blob([JSON.stringify(meta)], { type: 'application/json' }), 'application/json']]) {
+      const r = await fetch(url, { method: 'POST', headers: { apikey: KEY, 'content-type': type, 'x-upsert': 'false' }, body });
+      if (!r.ok && r.status !== 409) throw new Error(r.status);
+    }
+    toast('✓ ҮнКат радиого жетти!');
+  } catch { toast('Жөнөтүлгөн жок — интернетти текшерип, кайра аракет кылыңыз'); }
+}
+const vb = $('vmBtn');
+vb.addEventListener('pointerdown', vmDown);
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => vb.addEventListener(ev, vmUp));
+vb.addEventListener('contextmenu', (e) => e.preventDefault());
 try { $('msgName').value = localStorage.getItem('tmcName') || ''; } catch {}
 $('msgBtn').onclick = () => { const b = $('msgBox'); b.style.display = b.style.display === 'none' ? '' : 'none'; if (b.style.display === '') $('msgText').focus(); };
 $('msgSend').onclick = async () => {
