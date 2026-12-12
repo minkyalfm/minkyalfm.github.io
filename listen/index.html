@@ -126,9 +126,9 @@
 
     <!-- Ыр издөө -->
     <section class="card" id="s-search">
-      <div class="row" style="justify-content:space-between"><h2>Ыр издөө</h2><span class="mono" id="libCount" style="color:var(--muted);font-size:11px"></span></div>
+      <div class="row" style="justify-content:space-between"><h2 id="libHead">Менин плейлистим</h2><span class="mono" id="libCount" style="color:var(--muted);font-size:11px"></span></div>
       <div class="search">🔍<input id="q" type="search" placeholder="Ыр же аткаруучу издөө..." autocomplete="off"></div>
-      <div class="chips" id="chips"><button data-f="all" class="on">Баары</button><button data-f="hits">Хиттер</button><button data-f="fav">Сүйүктүүлөр</button><button data-f="new">Жаңы</button><button data-f="mine">Меники</button></div>
+      <div class="chips" id="chips"><button data-f="fav" class="on">❤ Менин плейлистим</button><button data-f="hits">🔥 Хиттер</button><button data-f="mine">📤 Мен кошкондор</button></div>
       <button class="btn" id="upBtn" style="margin-top:10px;width:100%;background:rgba(0,98,204,.1);color:var(--blue);font-weight:800;padding:10px;border-radius:12px">＋ Өз ырыңызды кошуу</button>
       <input type="file" id="upFile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" style="display:none">
       <div class="note" id="upNote" style="display:none"></div>
@@ -162,13 +162,13 @@ let favs = {}; try { favs = JSON.parse(localStorage.getItem('mk_favs') || '{}');
 const saveVotes = () => { try { localStorage.setItem('mk_votes', JSON.stringify({ d: today(), m: voted })); localStorage.setItem('mk_favs', JSON.stringify(favs)); } catch {} };
 
 const au = $('au');
-let air = [], lib = [], cur = null, mode = 'live', liveOn = false, extLive = false, playLogged = false, filter = 'all';
+let air = [], lib = [], cur = null, mode = 'live', liveOn = false, extLive = false, playLogged = false, filter = 'fav';
 
 // ---- Баа берүү ----
 async function vote(song, v) {
   if (!song || !song.song_key) return;
   if (voted[song.song_key]) return toast('Бул ырга бүгүн баа бердиңиз 🙂');
-  voted[song.song_key] = v; if (v > 0) favs[song.song_key] = 1; saveVotes(); render();
+  voted[song.song_key] = v; if (v > 0) favs[song.song_key] = 1; saveVotes(); render(); renderLib();
   try {
     const r = await fetch(SB + '/rest/v1/lis_votes', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ song_key: song.song_key, title: song.title, artist: song.artist, v, device }) });
     if (r.ok) toast(v > 0 ? '👍 Рахмат! Бул ыр эфирден көбүрөөк чыгат' : '👎 Рахмат, эске алабыз');
@@ -182,7 +182,7 @@ $('vDown').onclick = () => vote(target(), -1);
 
 // ---- Эфир ----
 async function loadAir() {
-  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur,art&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); syncTick(); render(); } } catch {}
+  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur,art&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = (await r.json()).filter((x) => !x.dur || x.dur >= 75); syncTick(); render(); } } catch {}
 }
 const songUrl = (s) => SB + '/storage/v1/object/public/' + (s.up ? 'lis-uploads/' : 'lis-music/') + s.path;
 let syncPath = '', lastNote = '', libAt = 0;
@@ -214,26 +214,30 @@ $('radioBtn').onclick = () => {
 // ---- Ырлар базасы ----
 async function loadLib() {
   try { const r = await fetch(SB + '/rest/v1/lis_songs?select=path,song_key,title,artist,dur,added_at&order=artist.asc,title.asc&limit=10000', { headers: H }); lib = r.ok ? await r.json() : []; } catch { lib = []; }
-  await loadMine();
-  $('libCount').textContent = lib.length + ' ыр'; renderLib();
+  await loadMine(); renderLib();
 }
 let mine = [];
 async function loadMine() {
   try { const r = await fetch(SB + '/rest/v1/lis_uploads?select=path,title,artist,size,at&device=eq.' + encodeURIComponent(device) + '&order=at.desc', { headers: H }); mine = r.ok ? (await r.json()).map((x) => ({ ...x, up: true, song_key: ((x.artist || '') + ' — ' + x.title).toLowerCase().replace(/\s+/g, ' ').trim(), dur: 0 })) : []; } catch { mine = []; }
 }
+// Толук тизме көрсөтүлбөйт: издөөгө жазганда гана табылгандар чыгат.
+// Издөө бош болсо — угармандын өз плейлисти (жактырган ырлары), хиттер же өзү кошкон ырлар.
+const norm = (t) => String(t || '').toLowerCase().replace(/[_\-–—.]+/g, ' ').replace(/\s+/g, ' ').trim();
 function visible() {
-  const q = $('q').value.trim().toLowerCase();
-  let L = (filter === 'mine' ? mine : lib).filter((x) => !q || (x.title + ' ' + x.artist).toLowerCase().includes(q));
-  if (filter === 'fav') L = L.filter((x) => favs[x.song_key]);
-  if (filter === 'new') L = [...L].sort((a, b) => String(b.added_at).localeCompare(String(a.added_at))).slice(0, 50);
-  if (filter === 'hits') { const c = {}; air.forEach((x) => { c[x.song_key] = (c[x.song_key] || 0) + 1; }); L = L.filter((x) => c[x.song_key]).sort((a, b) => c[b.song_key] - c[a.song_key]); }
-  return L;
+  const q = norm($('q').value);
+  if (q) { const w = q.split(' '); return lib.concat(mine).filter((x) => { const h = norm(x.title + ' ' + x.artist); return w.every((p) => h.includes(p)); }).slice(0, 60); }
+  if (filter === 'mine') return mine;
+  if (filter === 'hits') { const c = {}; air.forEach((x) => { c[x.song_key] = (c[x.song_key] || 0) + 1; }); return lib.filter((x) => c[x.song_key]).sort((a, b) => c[b.song_key] - c[a.song_key]).slice(0, 20); }
+  return lib.concat(mine).filter((x) => favs[x.song_key]);
 }
 function renderLib() {
-  const L = visible().slice(0, 300);
+  const L = visible().slice(0, 300), q = $('q').value.trim();
+  $('libHead').textContent = q ? 'Издөөнүн жыйынтыгы' : filter === 'hits' ? 'Хиттер' : filter === 'mine' ? 'Мен кошкон ырлар' : 'Менин плейлистим';
+  $('libCount').textContent = q ? L.length + ' ыр табылды' : (filter === 'fav' ? L.length + ' ыр' : '');
+  $('chips').style.display = q ? 'none' : '';
   $('lib').innerHTML = L.length ? L.map((x) => { const on = cur && cur.path === x.path, pl = on && !au.paused;
     return `<div class="trk ${on ? 'cur' : ''}" data-p="${esc(x.path)}"><div class="ico">${pl ? '🔊' : '♪'}</div><div class="grow"><div class="tt trunc">${esc(x.title)}</div><div class="aa trunc">${esc(x.artist)}</div></div><span class="mono">${fmt(x.dur)}</span><button class="btn pbtn">${pl ? '⏸' : '▶'}</button></div>`; }).join('')
-    : `<div class="empty">${(lib.length || filter === 'mine') ? (filter === 'fav' ? 'Жактырган ырларыңыз ушул жерге чогулат 👍' : filter === 'mine' ? 'Сиз кошкон ырлар ушул жерде турат. «＋ Өз ырыңызды кошуу» баскычын басыңыз.' : 'Табылган жок.') : 'Азырынча ырлар жүктөлө элек.'}</div>`;
+    : `<div class="empty">${q ? 'Табылган жок. Ырдын же ырчынын атын башкача жазып көрүңүз.' : filter === 'fav' ? 'Бул — сиздин плейлистиңиз. Ырга 👍 Жакты басканыңызда ушул жерге кошулат.<br>Каалаган ырды табуу үчүн жогоруга ырдын же ырчынын атын жазыңыз 🔍' : filter === 'mine' ? 'Сиз кошкон ырлар ушул жерде турат. «＋ Өз ырыңызды кошуу» баскычын басыңыз.' : 'Азырынча хиттер жок.'}</div>`;
 }
 $('q').oninput = renderLib;
 $('chips').onclick = (e) => { const b = e.target.closest('button[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x === b)); renderLib(); };
