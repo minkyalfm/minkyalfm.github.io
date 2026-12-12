@@ -169,6 +169,8 @@ let LIVE_DELAY = 0; // түз эфир (HLS) угулуп жатканда — �
 // 📡 Түз эфир: TMC эфирдин үнүн (алып баруучу, подложка, ырлар) 6 сек бөлүктөр менен ушул жерге жүктөйт
 const LIVE_URL = SB + '/storage/v1/object/public/lis-live/live/live.m3u8';
 let hls = null, streaming = false;
+// Угуу ыкмасы: 'live' — түз эфир (алып баруучу менен), 'hq' — жогорку сапат (эфирдеги ыр сервердеги файлдан, 320 kbps)
+let listenMode = 'live'; try { listenMode = localStorage.getItem('mk_mode') || 'live'; } catch {}
 async function liveFresh() {
   try { const r = await fetch(LIVE_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return false; const t = await r.text(); if (!t.includes('#EXTINF')) return false;
     const lm = r.headers.get('last-modified'); return !lm || Date.now() - new Date(lm).getTime() < 60000; } catch { return false; }
@@ -251,7 +253,8 @@ $('radioBtn').onclick = async () => {
   if (liveOn) { stopStream(); au.pause(); au.removeAttribute('src'); liveOn = false; syncPath = ''; lastNote = ''; render(); return; }
   stopSong(); mode = 'live'; liveOn = true; syncPath = ''; render();
   // Түз эфир иштеп турса — радионун өзү (алып баруучу менен); болбосо — эфирдеги ырды базадан ойнотуу
-  if (await liveFresh() && await startStream()) { note('📡 Түз эфир — радио алып баруучусу менен'); render(); return; }
+  if (listenMode === 'live' && await liveFresh() && await startStream()) { note('📡 Түз эфир — радио алып баруучусу менен'); render(); return; }
+  if (listenMode === 'hq') note('💎 Жогорку сапат — ырлар сервердеги файлдан');
   syncTick(); render();
 };
 
@@ -340,7 +343,7 @@ function render() {
   } else {
     s = live; playing = liveOn;
     if (s) { dur = s.dur || 0; pos = (Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0) - new Date(s.started_at).getTime()) / 1000; if (dur) pos = Math.min(dur, pos); }
-    $('plKick').textContent = 'Эфирде азыр'; $('plChip1').textContent = streaming ? '📡 Түз эфир' : (liveOn ? 'Эфир менен' : 'Түз эфир'); $('plChip2').textContent = 'Эфирде'; $('plChip2').className = 'chip r';
+    $('plKick').textContent = 'Эфирде азыр'; $('plChip1').textContent = listenMode === 'hq' ? '💎 Жогорку сапат ⇄' : '📡 Түз эфир ⇄'; $('plChip2').textContent = 'Эфирде'; $('plChip2').className = 'chip r';
   }
   if (isId(s)) { $('plT').textContent = s.title || 'Миң Кыял FM'; $('plA').textContent = '📻 Миң Кыял FM'; }
   else { $('plT').textContent = s ? s.title : 'Эфирде азыр ыр жок'; $('plA').textContent = s ? s.artist : ''; }
@@ -434,6 +437,14 @@ $('msgSend').onclick = async () => {
     $('msgText').value = ''; $('msgBox').style.display = 'none'; toast('✉ Катыңыз радиого жетти! Рахмат');
   } catch { toast('Жөнөтүлгөн жок — интернетти текшериңиз'); }
   $('msgSend').disabled = false;
+};
+// Чипти басып угуу ыкмасын алмаштыруу: түз эфир ⇄ жогорку сапат
+$('plChip1').style.cursor = 'pointer';
+$('plChip1').onclick = async () => {
+  if (mode === 'song') return;
+  listenMode = listenMode === 'live' ? 'hq' : 'live'; try { localStorage.setItem('mk_mode', listenMode); } catch {}
+  toast(listenMode === 'hq' ? '💎 Жогорку сапат: эфирдеги ыр сервердеги файлдан (алып баруучунун үнү жок)' : '📡 Түз эфир: радионун өзү, алып баруучусу менен');
+  if (liveOn) { $('radioBtn').click(); await new Promise((r) => setTimeout(r, 150)); $('radioBtn').click(); } else render();
 };
 // ---- Төмөнкү меню ----
 document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
