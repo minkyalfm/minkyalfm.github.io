@@ -53,7 +53,7 @@
   .play { width: 58px; height: 58px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 24px; box-shadow: 0 4px 12px rgba(0,98,204,.35); }
   .like { height: 44px; padding: 0 14px; border-radius: 999px; background: var(--amber); color: #fff; font-weight: 800; font-size: 13px; }
   .like.done { background: var(--green); } .like:disabled { opacity: .55; }
-  .dis { width: 34px; height: 24px; border-radius: 999px; background: var(--soft); font-size: 12px; } .dis.done { background: #475569; } .dis:disabled { opacity: .5; }
+  .dis { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); font-size: 18px; flex: none; } .dis.done { background: #475569; } .dis:disabled { opacity: .5; }
   .next { margin-top: 12px; background: var(--soft); border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
   .next b { color: var(--blue); font-size: 10px; text-transform: uppercase; flex: none; }
   h2 { margin: 0; font-size: 15px; font-weight: 800; }
@@ -117,7 +117,7 @@
         <div class="grow">
           <div class="t1 trunc" id="plT">—</div>
           <div class="a1 trunc" id="plA"></div>
-          <div class="row" style="margin-top:8px;gap:6px"><span class="chip" id="plChip1">Түз эфир</span><span class="chip r" id="plChip2">Эфирде</span><button class="btn dis" id="vDown" title="Жакпады">👎</button></div>
+          <div class="row" style="margin-top:8px;gap:6px"><span class="chip" id="plChip1">Түз эфир</span><span class="chip r" id="plChip2">Эфирде</span></div>
         </div>
       </div>
       <div class="bar"><i id="plBar"></i></div>
@@ -126,7 +126,7 @@
         <button class="btn round" id="bPrev" title="Мурунку">⏮</button>
         <button class="btn play" id="bPlay" title="Баштоо / тыным">▶</button>
         <button class="btn round" id="bNext" title="Кийинки">⏭</button>
-        <button class="btn like" id="vUp">👍 Жакты</button>
+        <div class="row" style="gap:6px"><button class="btn like" id="vUp">👍 Жакты</button><button class="btn dis" id="vDown" title="Жакпады">👎</button></div>
       </div>
       <div class="acts">
         <a class="btn act" id="callBtn" style="background:#16A34A"><span class="ai">📞</span>Эфирге чал!</a>
