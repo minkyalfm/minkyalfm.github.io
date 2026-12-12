@@ -92,10 +92,10 @@
       <div class="row">
         <span class="dot" style="background:var(--red);width:10px;height:10px"></span>
         <div class="grow"><div class="kicker" style="color:var(--red)">Түз эфир • 103.7 FM</div><div class="trunc" style="font-weight:700" id="radioNow">Миң Кыял FM</div></div>
-        <button class="btn radio-btn" id="radioBtn">📻 <span id="radioTxt">Радио угуу</span></button>
+        <button class="btn radio-btn" id="radioBtn">📻 <span id="radioTxt">Эфир менен угуу</span></button>
       </div>
       <div class="vol">🔈<input type="range" id="vol" min="0" max="100" value="80">🔊<span class="mono" id="volTxt" style="font-size:11px;width:32px;text-align:right">80%</span></div>
-      <div class="note" id="radioNote">Радиодон (FM) угуп жатсаңыз да ушул жерден ырларга баа бере аласыз.</div>
+      <div class="note" id="radioNote">«Эфир менен угуу» басылса, радиодо эмне ойноп жатса, ошол ыр телефонуңузда да ойнойт. Уккуңуз келбесе — төмөндөн каалаган ырды тандаңыз.</div>
     </section>
 
     <!-- Плеер -->
@@ -127,7 +127,10 @@
     <section class="card" id="s-search">
       <div class="row" style="justify-content:space-between"><h2>Ыр издөө</h2><span class="mono" id="libCount" style="color:var(--muted);font-size:11px"></span></div>
       <div class="search">🔍<input id="q" type="search" placeholder="Ыр же аткаруучу издөө..." autocomplete="off"></div>
-      <div class="chips" id="chips"><button data-f="all" class="on">Баары</button><button data-f="hits">Хиттер</button><button data-f="fav">Сүйүктүүлөр</button><button data-f="new">Жаңы</button></div>
+      <div class="chips" id="chips"><button data-f="all" class="on">Баары</button><button data-f="hits">Хиттер</button><button data-f="fav">Сүйүктүүлөр</button><button data-f="new">Жаңы</button><button data-f="mine">Меники</button></div>
+      <button class="btn" id="upBtn" style="margin-top:10px;width:100%;background:rgba(0,98,204,.1);color:var(--blue);font-weight:800;padding:10px;border-radius:12px">＋ Өз ырыңызды кошуу</button>
+      <input type="file" id="upFile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" style="display:none">
+      <div class="note" id="upNote" style="display:none"></div>
       <div class="list" id="lib"><div class="empty">Жүктөлүүдө…</div></div>
     </section>
   </main>
@@ -143,9 +146,8 @@
 
 <script>
 const SB = 'https://btqtlfopkcnmtkgdbcut.supabase.co', KEY = 'sb_publishable_5AyrQ2BwqoYZMtvtCdWgyQ_I2D7og0A';
-// УТРКнын түз эфири. http болгондуктан баракчанын ичинде ойнобосо, жаңы өтмөктө ачылат
-const STREAMS = ['https://85.113.1.228:8000/1000kiyal', 'http://85.113.1.228:8000/1000kiyal'];
-const LIVE_DELAY = 12; // интернеттеги эфирдин кечигүүсү (сек)
+// «Эфир менен угуу»: TMC эфирде кайсы ырды ойнотсо, телефон ошол эле ырды базадан ошол эле жеринен ойнотот
+const LIVE_DELAY = 0;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const H = { apikey: KEY, 'content-type': 'application/json' };
@@ -180,29 +182,45 @@ $('vDown').onclick = () => vote(target(), -1);
 
 // ---- Эфир ----
 async function loadAir() {
-  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); render(); } } catch {}
+  try { const r = await fetch(SB + '/rest/v1/lis_air?select=song_key,title,artist,started_at,dur&order=started_at.desc&limit=300', { headers: H }); if (r.ok) { air = await r.json(); syncTick(); render(); } } catch {}
+}
+const songUrl = (s) => SB + '/storage/v1/object/public/' + (s.up ? 'lis-uploads/' : 'lis-music/') + s.path;
+let syncPath = '';
+function syncTick() {
+  if (!liveOn) return;
+  const live = liveSong();
+  const s = live && lib.find((x) => x.song_key === live.song_key);
+  if (!s) { if (syncPath) { au.pause(); syncPath = ''; } $('radioNote').textContent = live ? '📻 Эфирде: ' + live.title + ' — бул ыр азырынча базада жок. Кийинки ырды күтүңүз же төмөндөн ыр тандаңыз.' : 'Эфирде азыр ыр жок.'; return; }
+  const at = Math.max(0, (Date.now() - new Date(live.started_at).getTime()) / 1000);
+  if (syncPath !== s.path) {
+    syncPath = s.path; au.src = songUrl(s);
+    au.onloadedmetadata = () => { if (liveOn && syncPath === s.path) { try { au.currentTime = Math.min(at + 0.5, (au.duration || 1e9) - 1); } catch {} } };
+    au.play().catch(() => {});
+    $('radioNote').textContent = '📻 Эфир менен бирге угуп жатасыз. Ыр алмашканда телефон да өзү алмаштырат.';
+  }
 }
 function liveSong() { const now = Date.now() - (liveOn || extLive ? LIVE_DELAY * 1000 : 0); return air.find((x) => new Date(x.started_at).getTime() <= now) || null; }
 
 // ---- Радио ----
 $('vol').oninput = () => { au.volume = $('vol').value / 100; $('volTxt').textContent = $('vol').value + '%'; };
-$('radioBtn').onclick = async () => {
-  if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; render(); return; }
-  stopSong(); mode = 'live';
-  try { au.src = STREAMS[0]; await Promise.race([au.play(), new Promise((_, j) => setTimeout(() => j(0), 2500))]); liveOn = true; }
-  catch { au.pause(); au.removeAttribute('src'); }
-  if (!liveOn) { window.open(STREAMS[1], '_blank'); extLive = true; $('radioNote').textContent = 'Эфир жаңы өтмөктө ачылды 🎧 Ушул баракчага кайтып, ырларга баа бере бериңиз.'; }
-  render();
+$('radioBtn').onclick = () => {
+  if (liveOn) { au.pause(); au.removeAttribute('src'); liveOn = false; syncPath = ''; render(); return; }
+  stopSong(); mode = 'live'; liveOn = true; syncPath = ''; syncTick(); render();
 };
 
 // ---- Ырлар базасы ----
 async function loadLib() {
   try { const r = await fetch(SB + '/rest/v1/lis_songs?select=path,song_key,title,artist,dur,added_at&order=artist.asc,title.asc&limit=10000', { headers: H }); lib = r.ok ? await r.json() : []; } catch { lib = []; }
+  await loadMine();
   $('libCount').textContent = lib.length + ' ыр'; renderLib();
+}
+let mine = [];
+async function loadMine() {
+  try { const r = await fetch(SB + '/rest/v1/lis_uploads?select=path,title,artist,size,at&device=eq.' + encodeURIComponent(device) + '&order=at.desc', { headers: H }); mine = r.ok ? (await r.json()).map((x) => ({ ...x, up: true, song_key: ((x.artist || '') + ' — ' + x.title).toLowerCase().replace(/\s+/g, ' ').trim(), dur: 0 })) : []; } catch { mine = []; }
 }
 function visible() {
   const q = $('q').value.trim().toLowerCase();
-  let L = lib.filter((x) => !q || (x.title + ' ' + x.artist).toLowerCase().includes(q));
+  let L = (filter === 'mine' ? mine : lib).filter((x) => !q || (x.title + ' ' + x.artist).toLowerCase().includes(q));
   if (filter === 'fav') L = L.filter((x) => favs[x.song_key]);
   if (filter === 'new') L = [...L].sort((a, b) => String(b.added_at).localeCompare(String(a.added_at))).slice(0, 50);
   if (filter === 'hits') { const c = {}; air.forEach((x) => { c[x.song_key] = (c[x.song_key] || 0) + 1; }); L = L.filter((x) => c[x.song_key]).sort((a, b) => c[b.song_key] - c[a.song_key]); }
@@ -212,15 +230,15 @@ function renderLib() {
   const L = visible().slice(0, 300);
   $('lib').innerHTML = L.length ? L.map((x) => { const on = cur && cur.path === x.path, pl = on && !au.paused;
     return `<div class="trk ${on ? 'cur' : ''}" data-p="${esc(x.path)}"><div class="ico">${pl ? '🔊' : '♪'}</div><div class="grow"><div class="tt trunc">${esc(x.title)}</div><div class="aa trunc">${esc(x.artist)}</div></div><span class="mono">${fmt(x.dur)}</span><button class="btn pbtn">${pl ? '⏸' : '▶'}</button></div>`; }).join('')
-    : `<div class="empty">${lib.length ? (filter === 'fav' ? 'Жактырган ырларыңыз ушул жерге чогулат 👍' : 'Табылган жок.') : 'Азырынча ырлар жүктөлө элек.'}</div>`;
+    : `<div class="empty">${(lib.length || filter === 'mine') ? (filter === 'fav' ? 'Жактырган ырларыңыз ушул жерге чогулат 👍' : filter === 'mine' ? 'Сиз кошкон ырлар ушул жерде турат. «＋ Өз ырыңызды кошуу» баскычын басыңыз.' : 'Табылган жок.') : 'Азырынча ырлар жүктөлө элек.'}</div>`;
 }
 $('q').oninput = renderLib;
 $('chips').onclick = (e) => { const b = e.target.closest('button[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x === b)); renderLib(); };
-$('lib').onclick = (e) => { const row = e.target.closest('.trk[data-p]'); if (!row) return; const s = lib.find((x) => x.path === row.dataset.p); if (!s) return; if (cur && cur.path === s.path) { au.paused ? au.play() : au.pause(); return; } playSong(s); };
+$('lib').onclick = (e) => { const row = e.target.closest('.trk[data-p]'); if (!row) return; const s = lib.concat(mine).find((x) => x.path === row.dataset.p); if (!s) return; if (cur && cur.path === s.path) { au.paused ? au.play() : au.pause(); return; } playSong(s); };
 function playSong(s) {
-  if (liveOn) { au.pause(); liveOn = false; }
+  if (liveOn) { au.pause(); liveOn = false; syncPath = ''; au.onloadedmetadata = null; }
   mode = 'song'; cur = s; playLogged = false;
-  au.src = SB + '/storage/v1/object/public/lis-music/' + s.path;
+  au.src = songUrl(s);
   au.play().catch(() => toast('Ыр ачылган жок'));
   render(); renderLib();
 }
@@ -229,6 +247,27 @@ function step(d) { const L = visible(); if (!L.length) return; const i = cur ? L
 $('bPrev').onclick = () => step(-1);
 $('bNext').onclick = () => step(1);
 $('bPlay').onclick = () => { if (mode === 'song' && cur) { au.paused ? au.play() : au.pause(); } else $('radioBtn').click(); };
+// ---- Угарман өз ырын кошот ----
+$('upBtn').onclick = () => $('upFile').click();
+$('upFile').onchange = async () => {
+  const f = $('upFile').files[0]; $('upFile').value = ''; if (!f) return;
+  const note = $('upNote'); note.style.display = '';
+  if (f.size > 20 * 1024 * 1024) { note.textContent = 'Файл өтө чоң — 20 МБдан кичине болсун.'; return; }
+  const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+  const parts = base.split(/\s+[-–—]\s+/);
+  const artist = parts.length > 1 ? parts[0].trim() : '', title = (parts.length > 1 ? parts.slice(1).join(' - ') : base).trim() || 'Аталышы жок';
+  const ext = (f.name.match(/\.[a-z0-9]{2,4}$/i) || ['.mp3'])[0].toLowerCase();
+  const path = device + '/' + Date.now().toString(36) + ext;
+  note.textContent = '⬆ Жүктөлүүдө: ' + title + '…';
+  try {
+    const r = await fetch(SB + '/storage/v1/object/lis-uploads/' + path, { method: 'POST', headers: { apikey: KEY, 'content-type': f.type || 'audio/mpeg', 'x-upsert': 'false' }, body: f });
+    if (!r.ok) throw new Error(r.status);
+    const r2 = await fetch(SB + '/rest/v1/lis_uploads', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ path, title, artist, size: f.size, device }) });
+    if (!r2.ok) throw new Error(r2.status);
+    note.textContent = '✓ «' + title + '» кошулду! Аны радио да көрөт — көп угулса, эфирге чыгышы мүмкүн.';
+    await loadMine(); filter = 'mine'; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x.dataset.f === 'mine')); renderLib();
+  } catch (e) { note.textContent = 'Жүктөлгөн жок (' + e.message + '). Интернетти текшерип, кайра аракет кылыңыз.'; }
+};
 au.onplay = au.onpause = () => { render(); renderLib(); };
 au.ontimeupdate = () => {
   if (mode !== 'song' || !cur || !au.duration) return;
@@ -242,7 +281,7 @@ function render() {
   $('clock').textContent = hm(new Date());
   const live = liveSong();
   $('radioNow').textContent = live ? (live.artist ? live.artist + ' — ' : '') + live.title : 'Миң Кыял FM';
-  $('radioBtn').classList.toggle('on', liveOn); $('radioTxt').textContent = liveOn ? 'Тыным' : 'Радио угуу';
+  $('radioBtn').classList.toggle('on', liveOn); $('radioTxt').textContent = liveOn ? 'Токтотуу' : 'Эфир менен угуу';
   let s, pos = 0, dur = 0, playing = false;
   if (mode === 'song' && cur) {
     s = cur; pos = au.currentTime || 0; dur = au.duration || cur.dur || 0; playing = !au.paused;
@@ -271,7 +310,7 @@ document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
   if (b.dataset.go === 's-search') setTimeout(() => $('q').focus(), 450);
 }; });
 
-loadAir(); loadLib(); setInterval(loadAir, 10000); setInterval(render, 1000);
+loadAir(); loadLib(); setInterval(loadAir, 5000); setInterval(() => { syncTick(); render(); }, 1000);
 </script>
 </body>
 </html>
