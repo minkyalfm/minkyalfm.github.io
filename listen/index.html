@@ -86,6 +86,9 @@
   .airbar small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .5px; opacity: .85; }
   .airbar b { font-size: 13px; }
   .airbar button { flex: none; border: 0; background: #fff; color: var(--red); font: inherit; font-weight: 800; font-size: 12px; padding: 7px 12px; border-radius: 999px; }
+  .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .act { flex-direction: column; gap: 4px; color: #fff; font-weight: 800; font-size: 13px; padding: 12px 4px; border-radius: 16px; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+  .act .ai { font-size: 24px; line-height: 1; }
   audio { display: none; }
 </style>
 </head>
@@ -122,10 +125,10 @@
         <button class="btn round" id="bNext" title="Кийинки">⏭</button>
         <button class="btn like" id="vUp">👍 Жакты</button>
       </div>
-      <a class="btn" id="callBtn" style="margin-top:12px;width:100%;background:var(--green);color:#fff;font-weight:800;padding:12px;border-radius:14px;text-decoration:none">📞 Эфирге чалуу — алып баруучу менен сүйлөшүү</a>
-      <div class="row" style="margin-top:8px;gap:8px">
-        <a class="btn grow" id="vmBtn" style="background:rgba(0,98,204,.1);color:var(--blue);font-weight:800;padding:11px;border-radius:14px;text-decoration:none">🎙 Үнкат жиберүү</a>
-        <button class="btn grow" id="msgBtn" style="background:rgba(0,98,204,.1);color:var(--blue);font-weight:800;padding:11px;border-radius:14px">✉ Кат жазуу</button>
+      <div class="acts">
+        <a class="btn act" id="callBtn" style="background:#16A34A"><span class="ai">📞</span>Эфирге чал!</a>
+        <a class="btn act" id="vmBtn" style="background:#E11D48"><span class="ai">🎙</span>ҮнКат</a>
+        <button class="btn act" id="msgBtn" style="background:#0062CC;border:3px solid #E11D48"><span class="ai">✉️</span>Кат жаз</button>
       </div>
       <div id="msgBox" style="display:none;margin-top:10px">
         <input id="msgName" placeholder="Атыңыз жана шаарыңыз" maxlength="60" style="width:100%;border:1px solid rgba(0,0,0,.08);background:var(--soft);border-radius:12px;padding:10px 12px;font:inherit;margin-bottom:8px">
