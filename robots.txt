@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /reklama/
+Disallow: /kuttuktoo/
+Disallow: /call/

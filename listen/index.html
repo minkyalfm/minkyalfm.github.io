@@ -10,7 +10,12 @@
 <meta property="og:image" content="https://minkyalfm.github.io/icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon.png">
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Миң Кыял FM">
+<meta name="description" content="Миң Кыял FM — түз эфир, ырлар жана баа берүү">
+<script src="../vendor/hls.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';document.head.appendChild(s)"></script>
 <script src="../call/tmc-call.js?v=6"></script>
 <style>
   /* Дизайн: Google Stitch «Миң Кыял FM — Смартфон плеер» (Apple iOS стили) */
@@ -171,7 +176,7 @@ const SB = 'https://btqtlfopkcnmtkgdbcut.supabase.co', KEY = 'sb_publishable_5Ay
 let LIVE_DELAY = 0; // түз эфир (HLS) угулуп жатканда — анын кечигүүсү (сек), ырдын аты ошого жараша көрсөтүлөт
 // 📡 Түз эфир: TMC эфирдин үнүн (алып баруучу, подложка, ырлар) 6 сек бөлүктөр менен ушул жерге жүктөйт
 const LIVE_URL = SB + '/storage/v1/object/public/lis-live/live/live.m3u8';
-let hls = null, streaming = false;
+let hls = null, streaming = false, reconTry = 0, reconTimer = null;
 // Угуу ыкмасы: 'live' — түз эфир (алып баруучу менен), 'hq' — жогорку сапат (эфирдеги ыр сервердеги файлдан, 320 kbps)
 let listenMode = 'live'; try { listenMode = localStorage.getItem('mk_mode') || 'live'; } catch {}
 async function liveFresh() {
@@ -183,7 +188,17 @@ async function startStream() {
     hls = new Hls({ liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 5, maxLiveSyncPlaybackRate: 1.1, manifestLoadingMaxRetry: 10, levelLoadingMaxRetry: 10,
       xhrSetup: (xhr, url) => { if (url.includes('.m3u8')) xhr.open('GET', url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), true); } });
     hls.loadSource(LIVE_URL); hls.attachMedia(au);
-    hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) { stopStream(); note('Түз эфир үзүлдү'); render(); } });
+    hls.on(Hls.Events.ERROR, (_e, d) => {
+      if (!d.fatal) return;
+      // Түз эфир үзүлсө — өзү кайра туташууга аракет кылат (10, 20, 30 сек), болбосо гана токтойт
+      if (reconTry < 3 && liveOn && mode === 'live') {
+        reconTry++; stopStream(); note('Түз эфир үзүлдү, кайра туташууда…');
+        clearTimeout(reconTimer); reconTimer = setTimeout(async () => { if (!liveOn || mode !== 'live') return; if (await liveFresh() && await startStream()) { note('📡 Түз эфир кайра түзүлдү'); render(); } else { liveOn = false; note('Түз эфир азыр жок. Радио баскычын кайра басыңыз'); render(); } }, reconTry * 10000);
+        return;
+      }
+      stopStream(); note('Түз эфир үзүлдү. Кайра басып көрүңүз'); render();
+    });
+    hls.on(Hls.Events.FRAG_LOADED, () => { reconTry = 0; });
   } else if (au.canPlayType('application/vnd.apple.mpegurl')) { au.src = LIVE_URL; }
   else return false;
   streaming = true; await au.play().catch(() => {});
@@ -191,6 +206,16 @@ async function startStream() {
 }
 function stopStream() { streaming = false; LIVE_DELAY = 0; if (hls) { try { hls.destroy(); } catch {} hls = null; } }
 const $ = (id) => document.getElementById(id);
+// Техникалык каталарды кыргызча түшүнүктүү кылып көрсөтүү
+function friendlyErr(m) {
+  m = String(m || '');
+  if (/^(400|401|403)/.test(m)) return 'уруксат жок';
+  if (/^413/.test(m)) return 'файл өтө чоң';
+  if (/^(429)/.test(m)) return 'өтө көп суроо, бир аздан кийин аракет кылыңыз';
+  if (/^5\d\d/.test(m)) return 'сервер азыр иштебей жатат';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'интернет жок';
+  return 'ката: ' + m.slice(0, 60);
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const H = { apikey: KEY, 'content-type': 'application/json' };
 const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -253,7 +278,7 @@ function liveSong() { const now = Date.now() - (liveOn || extLive ? LIVE_DELAY *
 // ---- Радио ----
 $('vol').oninput = () => { au.volume = $('vol').value / 100; $('volTxt').textContent = $('vol').value + '%'; };
 $('radioBtn').onclick = async () => {
-  if (liveOn) { stopStream(); au.pause(); au.removeAttribute('src'); liveOn = false; syncPath = ''; lastNote = ''; render(); return; }
+  if (liveOn) { clearTimeout(reconTimer); reconTry = 0; stopStream(); au.pause(); au.removeAttribute('src'); liveOn = false; syncPath = ''; lastNote = ''; render(); return; }
   stopSong(); mode = 'live'; liveOn = true; syncPath = ''; render();
   // Түз эфир иштеп турса — радионун өзү (алып баруучу менен); болбосо — эфирдеги ырды базадан ойнотуу
   if (listenMode === 'live' && await liveFresh() && await startStream()) { note('📡 Түз эфир — радио алып баруучусу менен'); render(); return; }
@@ -323,7 +348,7 @@ $('upFile').onchange = async () => {
     if (!r2.ok) throw new Error(r2.status);
     note.textContent = '✓ «' + title + '» кошулду! Аны радио да көрөт — көп угулса, эфирге чыгышы мүмкүн.';
     await loadMine(); filter = 'mine'; document.querySelectorAll('#chips button').forEach((x) => x.classList.toggle('on', x.dataset.f === 'mine')); renderLib();
-  } catch (e) { note.textContent = 'Жүктөлгөн жок (' + e.message + '). Интернетти текшерип, кайра аракет кылыңыз.'; }
+  } catch (e) { note.textContent = 'Жүктөлгөн жок (' + friendlyErr(e.message) + '). Интернетти текшерип, кайра аракет кылыңыз.'; }
 };
 au.onplay = au.onpause = () => { render(); renderLib(); };
 au.ontimeupdate = () => {
@@ -524,5 +549,6 @@ document.querySelectorAll('nav.tab button').forEach((b) => { b.onclick = () => {
 
 loadAir(); loadLib(); setInterval(loadAir, 2000); setInterval(() => { syncTick(); render(); renderAirBar(); }, 1000);
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
