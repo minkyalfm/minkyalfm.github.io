@@ -124,6 +124,15 @@ function renderSpots() {
 }
 $('spots').addEventListener('input', (e) => { const r = e.target.closest('.spot'); if (r && e.target.dataset.k) spots[r.dataset.i][e.target.dataset.k] = e.target.value; });
 $('spots').addEventListener('click', (e) => { if (e.target.dataset.k === 'del') { spots.splice(Number(e.target.closest('.spot').dataset.i), 1); renderSpots(); } });
+function friendly(m) {
+  m = String(m || '');
+  if (/^(400|401|403)/.test(m)) return 'уруксат жок, шилтемени текшериңиз';
+  if (/^413/.test(m)) return 'файл өтө чоң';
+  if (/^409/.test(m)) return 'мындай файл мурун эле жүктөлгөн';
+  if (/^5\d\d/.test(m)) return 'сервер азыр иштебей жатат';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'интернет жок';
+  return m.slice(0, 80);
+}
 function msg(t, cls) { $('msg').className = 'msg ' + (cls || ''); $('msg').innerHTML = t; }
 async function up(path, body, type) {
   const r = await fetch(`${SB}/storage/v1/object/${BUCKET}/${tok}/${path}`, { method: 'POST', headers: { apikey: KEY, 'content-type': type || 'application/octet-stream', 'x-upsert': 'false' }, body });
@@ -152,6 +161,7 @@ $('send').onclick = async () => {
   if (mode === 'plan') { order.mediaplan = 'plan' + ext(planFile.name); order.mediaplanOrig = planFile.name; files.push([order.mediaplan, planFile]); }
   spots.forEach((s, i) => { const fn = 'spot' + (i + 1) + ext(s.f.name); order.spots.push({ file: fn, orig: s.f.name, name: s.name.trim() || s.f.name, code: mode === 'plan' ? s.code.trim().toLowerCase() : '', pos: s.pos }); files.push([fn, s.f]); });
   $('send').disabled = true; $('bar').style.display = 'block';
+  window.onbeforeunload = (ev) => { ev.preventDefault(); ev.returnValue = ''; };
   try {
     let n = 0;
     for (const [fn, f] of files) { msg('Жүктөлүүдө: ' + esc(f.name) + '…'); await up(id + '/' + fn, f, f.type); n++; $('bar').firstElementChild.style.width = (n / (files.length + 1) * 100) + '%'; }
@@ -162,8 +172,8 @@ $('send').onclick = async () => {
     localStorage.setItem('rk_hist_' + tok, JSON.stringify(h.slice(0, 50)));
     msg('✓ Жөнөтүлдү! Радио кабыл алганда эфирге коюлат.', 'ok');
     spots = []; planFile = null; $('planFile').value = ''; $('planFile').onchange(); $('client').value = ''; $('note').value = ''; renderSpots(); renderHist();
-  } catch (e) { msg('✕ Жөнөтүлгөн жок: ' + esc(e.message) + '<br>Интернетти текшерип, кайра басыңыз.', 'err'); }
-  finally { $('send').disabled = false; setTimeout(() => { $('bar').style.display = 'none'; $('bar').firstElementChild.style.width = '0'; }, 1500); }
+  } catch (e) { msg('✕ Жөнөтүлгөн жок: ' + esc(friendly(e.message)) + '<br>Интернетти текшерип, «Жөнөтүү» баскычын кайра басыңыз. Баракчаны жаппаңыз.', 'err'); }
+  finally { window.onbeforeunload = null; $('send').disabled = false; setTimeout(() => { $('bar').style.display = 'none'; $('bar').firstElementChild.style.width = '0'; }, 1500); }
 };
 function renderHist() {
   const h = JSON.parse(localStorage.getItem('rk_hist_' + tok) || '[]');
