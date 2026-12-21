@@ -3,13 +3,19 @@
 (function (root) {
   'use strict';
 
-  // TURN (Metered): мобилдик интернеттен түз туташпаганда үн ушул сервер аркылуу өтөт
-  const TURN_USER = 'e1866ae857024035ec562348', TURN_PASS = 'Y0B47DlOikfaLpKz';
+  // TURN (Metered): мобилдик интернеттен түз туташпаганда үн ушул сервер аркылуу өтөт.
+  // Паролду бул файлга ЖАЗБАЙБЫЗ: ал Supabase'тин "turn-credentials" функциясынан,
+  // 4 саатка гана жарамдуу убактылуу болуп алынат (supabase/functions/turn-credentials).
+  const TURN_URL = 'https://btqtlfopkcnmtkgdbcut.supabase.co/functions/v1/turn-credentials';
   const ICE = [
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun.relay.metered.ca:80' },
-    { urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'], username: TURN_USER, credential: TURN_PASS }
+    { urls: 'stun:stun.relay.metered.ca:80' }
   ];
+  // Убактылуу TURN маалыматын алып, ICE тизмесине кошот. Алынбаса — STUN менен эле иштейт.
+  const turnReady = (typeof fetch === 'function' ? fetch(TURN_URL, { method: 'POST' })
+    .then((r) => r.ok ? r.json() : null)
+    .then((t) => { if (t && t.username && t.credential && Array.isArray(t.urls)) ICE.push({ urls: t.urls, username: t.username, credential: t.credential }); })
+    .catch(() => {}) : Promise.resolve());
   // Бири-бирин табуу үчүн ачык MQTT серверлери. Үчөө тең бир убакта колдонулат:
   // бирөө иштебей калса, калгандары аркылуу байланыш уланат.
   const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
@@ -165,5 +171,5 @@
     return prefix + s;
   }
 
-  root.TmcCall = { Signal, ICE, hiQualitySdp, boostSenders, randomId };
+  root.TmcCall = { Signal, ICE, turnReady, hiQualitySdp, boostSenders, randomId };
 })(typeof window !== 'undefined' ? window : globalThis);
