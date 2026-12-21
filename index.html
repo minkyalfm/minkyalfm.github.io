@@ -134,7 +134,7 @@
   <div id="list"></div>
 </div>
 
-<script src="tmc-call.js?v=4"></script>
+<script src="tmc-call.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -469,6 +469,7 @@
   }
   async function sendOne(it) {
     const xid = 'x' + Math.random().toString(36).slice(2, 10);
+    await TmcCall.turnReady;
     const pc = new RTCPeerConnection({ iceServers: TmcCall.ICE });
     const dc = pc.createDataChannel('rep', { ordered: true });
     const done = new Promise((res, rej) => {

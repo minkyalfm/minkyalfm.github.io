@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon.png">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-<script src="../call/tmc-call.js?v=6"></script>
+<script src="../call/tmc-call.js?v=7"></script>
 <style>
   /* Дизайн: Google Stitch «Миң Кыял FM — Смартфон плеер» (Apple iOS стили) */
   :root { --bg:#F2F2F7; --card:#FFFFFF; --fill:#E5E5EA; --soft:#EFEFF4; --ink:#1C1C1E; --muted:#636366; --blue:#0062CC; --red:#E11D48; --green:#15803D; --amber:#B45309; }
@@ -386,6 +386,7 @@ async function callStart() {
   catch { callEnd('Микрофонго уруксат берилген жок'); return; }
   if (cl !== c) return;
   try { if ('wakeLock' in navigator) c.wake = await navigator.wakeLock.request('screen'); } catch {}
+  await TmcCall.turnReady;
   c.pc = new RTCPeerConnection({ iceServers: TmcCall.ICE });
   c.stream.getTracks().forEach((t) => c.pc.addTrack(t, c.stream));
   c.pc.ontrack = (e) => {

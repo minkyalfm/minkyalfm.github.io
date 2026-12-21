@@ -54,7 +54,7 @@
   <audio id="studioAudio" autoplay playsinline></audio>
 </div>
 
-<script src="tmc-call.js?v=6"></script>
+<script src="tmc-call.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -132,6 +132,7 @@
     if (cam) { $('selfVideo').srcObject = stream; $('selfVideo').style.display = 'block'; }
 
     callId = TmcCall.randomId('c', 8);
+    await TmcCall.turnReady;
     pc = new RTCPeerConnection({ iceServers: TmcCall.ICE });
     stream.getTracks().forEach((t) => pc.addTrack(t, stream));
     pc.ontrack = (e) => {
